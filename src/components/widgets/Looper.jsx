@@ -1,5 +1,9 @@
 import React, { useRef, useState, useEffect } from "react";
 import { Mic, Square, Play, Pause, Trash2, Layers } from "lucide-react";
+import {
+  getUserMediaWithDevice,
+  rememberActiveInputDevice,
+} from "../../hooks/useAudioDevices";
 
 const Looper = () => {
   const [isRecording, setIsRecording] = useState(false);
@@ -16,7 +20,8 @@ const Looper = () => {
 
   // Start recording
   const startRecording = async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await getUserMediaWithDevice();
+    rememberActiveInputDevice(stream);
     streamRef.current = stream;
     const recorder = new MediaRecorder(stream, {
       mimeType: "audio/webm;codecs=opus",
@@ -95,7 +100,8 @@ const Looper = () => {
       audioRef.current.play();
     }
     // Record new audio
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await getUserMediaWithDevice();
+    rememberActiveInputDevice(stream);
     overdubRef.current = stream;
     const recorder = new MediaRecorder(stream, {
       mimeType: "audio/webm;codecs=opus",

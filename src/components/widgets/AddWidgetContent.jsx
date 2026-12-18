@@ -18,6 +18,8 @@ import {
   Mic,
   Target,
   Circle,
+  LibraryBig,
+  Music2,
 } from "lucide-react";
 
 const ICONS = {
@@ -34,6 +36,8 @@ const ICONS = {
   Tuner: Tuner,
   Recording: Mic,
   "Circle of Fifths": Circle,
+  "Chord Library": LibraryBig,
+  "Scale Finder": Music2,
 };
 
 const AddWidgetContent = ({ onClose, setWidgets, widgets = [] }) => {
@@ -53,6 +57,8 @@ const AddWidgetContent = ({ onClose, setWidgets, widgets = [] }) => {
     "Tuner",
     "Recording",
     "Circle of Fifths",
+    "Chord Library",
+    "Scale Finder",
   ];
 
   const DESCRIPTIONS = {
@@ -70,6 +76,10 @@ const AddWidgetContent = ({ onClose, setWidgets, widgets = [] }) => {
     Recording: "Record practice sessions with playback and download.",
     "Circle of Fifths":
       "Interactive circle showing key relationships and progressions.",
+    "Chord Library":
+      "Chord diagrams for guitar, ukulele, mandolin, and bass with voicings, labels, and playback.",
+    "Scale Finder":
+      "Explore scales across guitar, ukulele, mandolin, bass, and piano with positions and playback.",
   };
 
   // Filter widgets based on search term
@@ -90,6 +100,8 @@ const AddWidgetContent = ({ onClose, setWidgets, widgets = [] }) => {
     "Tuner",
     "Recording",
     "Circle of Fifths",
+    "Chord Library",
+    "Scale Finder",
     "Looper",
   ]);
 
@@ -151,7 +163,11 @@ const AddWidgetContent = ({ onClose, setWidgets, widgets = [] }) => {
         ? { w: 340, h: 520 }
         : widget === "Recording"
           ? { w: 340, h: 420 }
-          : { w: 320, h: 240 };
+          : widget === "Chord Library"
+            ? { w: 360, h: 600 }
+            : widget === "Scale Finder"
+              ? { w: 420, h: 760 }
+              : { w: 320, h: 240 };
     const pos = findNonOverlappingPosition(defaultSize);
     const newWidget = {
       id: `${widget.toLowerCase()}-${Date.now()}`, // Unique ID

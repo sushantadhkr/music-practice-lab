@@ -15,6 +15,8 @@ import Tuner from "../widgets/Tuner";
 import Recording from "../widgets/Recording";
 import CircleOfFifths from "../widgets/CircleOfFifths";
 import Looper from "../widgets/Looper";
+import ChordLibrary from "../widgets/music/ChordLibrary";
+import ScaleFinder from "../widgets/music/ScaleFinder";
 
 const WIDGET_COMPONENTS = {
   Timer: Timer,
@@ -30,6 +32,8 @@ const WIDGET_COMPONENTS = {
   Tuner: Tuner,
   Recording: Recording,
   "Circle of Fifths": CircleOfFifths,
+  "Chord Library": ChordLibrary,
+  "Scale Finder": ScaleFinder,
   Looper: Looper,
 };
 

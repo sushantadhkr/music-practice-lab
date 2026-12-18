@@ -65,49 +65,8 @@ const useKeyboardShortcuts = (
           // This could close modals or stop all widgets
           break;
 
-        case " ":
-          // Space bar - pause/play metronome or start/stop practice log
-          e.preventDefault();
-          const metronomeWidget = widgets.find((w) => w.type === "Metronome");
-          const practiceLog = widgets.find((w) => w.type === "Practice Log");
-
-          if (metronomeWidget && onToggleMetronome) {
-            onToggleMetronome();
-          } else if (practiceLog) {
-            // This would need to be implemented in the Practice Log component
-            console.log(
-              "Practice Log shortcut - implement in Practice Log component",
-            );
-          }
-          break;
-
-        case "+":
-        case "=":
-          // Increase BPM if metronome exists
-          const metronomeForBpm = widgets.find((w) => w.type === "Metronome");
-          if (metronomeForBpm) {
-            e.preventDefault();
-            // This would need to be implemented in the Metronome component
-            console.log(
-              "Increase BPM shortcut - implement in Metronome component",
-            );
-          }
-          break;
-
-        case "-":
-          // Decrease BPM if metronome exists
-          const metronomeForBpmDec = widgets.find(
-            (w) => w.type === "Metronome",
-          );
-          if (metronomeForBpmDec) {
-            e.preventDefault();
-            // This would need to be implemented in the Metronome component
-            console.log(
-              "Decrease BPM shortcut - implement in Metronome component",
-            );
-          }
-          break;
-
+        // Space and +/- are handled by the Metronome widget itself so they
+        // respect the focused control and don't double-fire with this handler.
         default:
           break;
       }

@@ -31,6 +31,8 @@ const Metronome = ({
   const intervalRef = useRef(null);
   const audioCtxRef = useRef(null);
   const beatStateRef = useRef({ beat: 0, sub: 0 });
+  const tapTimesRef = useRef([]);
+  const tapResetTimerRef = useRef(null);
 
   // Play click using Web Audio API
   const playClick = async (isAccent = false, isSubdivision = false) => {
@@ -122,6 +124,31 @@ const Metronome = ({
     }
   };
 
+  const handleTap = () => {
+    const now = performance.now();
+    const TAP_TIMEOUT = 2000;
+    const previous = tapTimesRef.current;
+    const taps =
+      previous.length > 0 && now - previous[previous.length - 1] > TAP_TIMEOUT
+        ? [now]
+        : [...previous, now].slice(-8);
+    tapTimesRef.current = taps;
+
+    if (taps.length >= 2) {
+      let total = 0;
+      for (let i = 1; i < taps.length; i++) total += taps[i] - taps[i - 1];
+      const avgMs = total / (taps.length - 1);
+      if (avgMs > 0) {
+        handleChangeBpm(Math.round(60000 / avgMs));
+      }
+    }
+
+    if (tapResetTimerRef.current) clearTimeout(tapResetTimerRef.current);
+    tapResetTimerRef.current = setTimeout(() => {
+      tapTimesRef.current = [];
+    }, TAP_TIMEOUT);
+  };
+
   const handleChangeVolume = (value) => {
     setVol(value);
 
@@ -149,6 +176,7 @@ const Metronome = ({
   useEffect(() => {
     return () => {
       clearInterval(intervalRef.current);
+      if (tapResetTimerRef.current) clearTimeout(tapResetTimerRef.current);
       if (audioCtxRef.current) {
         audioCtxRef.current.close();
       }
@@ -171,19 +199,35 @@ const Metronome = ({
 
   useEffect(() => {
     const onKey = (e) => {
-      // Ignore if focus is in an input, textarea, or contenteditable
-      const tag = document.activeElement?.tagName?.toLowerCase();
-      const isEditable = document.activeElement?.isContentEditable;
-      if (tag === "input" || tag === "textarea" || isEditable) {
+      // Ignore shortcuts while typing in text fields. Non-text controls such as
+      // the BPM slider and checkboxes should not swallow the Space shortcut.
+      const target = e.target;
+      const tag = target?.tagName?.toLowerCase();
+      const inputType =
+        tag === "input"
+          ? (target.getAttribute("type") || "text").toLowerCase()
+          : "";
+      const isTextEntry =
+        tag === "textarea" ||
+        target?.isContentEditable ||
+        (tag === "input" &&
+          !["range", "checkbox", "radio", "button", "submit", "reset"].includes(
+            inputType,
+          ));
+      if (isTextEntry || e.ctrlKey || e.metaKey || e.altKey) {
         return;
       }
 
-      if (e.code === "Space") {
+      if (e.code === "Space" || e.key === " ") {
         e.preventDefault();
+        // Ignore key repeat so holding Space does not rapidly toggle playback.
+        if (e.repeat) return;
         isPlaying ? handleStop() : handleStart();
-      } else if (e.key === "=") {
+      } else if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
         handleChangeBpm(bpm + 1);
       } else if (e.key === "-") {
+        e.preventDefault();
         handleChangeBpm(bpm - 1);
       }
     };
@@ -251,6 +295,18 @@ const Metronome = ({
           onClick={() => handleChangeBpm(bpm + 5)}
         >
           <Plus />
+        </button>
+      </div>
+
+      {/* Tap tempo */}
+      <div className="flex justify-center mb-6">
+        <button
+          type="button"
+          className="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-semibold transition cursor-pointer"
+          onClick={handleTap}
+          title="Tap repeatedly to set the tempo"
+        >
+          TAP
         </button>
       </div>
 

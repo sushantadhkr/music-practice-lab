@@ -1,6 +1,9 @@
 import React, { useRef, useState, useEffect } from "react";
 import { Mic, MicOff, Music } from "lucide-react";
-import { useAudioDevices } from "../../hooks/useAudioDevices";
+import {
+  useAudioDevices,
+  getUserMediaWithDevice,
+} from "../../hooks/useAudioDevices";
 
 // Note names for chromatic scale
 const NOTE_NAMES = [
@@ -146,8 +149,12 @@ const Tuner = ({ showVisualizer = false, onUpdateWidgetProps }) => {
   const [localShowVisualizer, setLocalShowVisualizer] =
     useState(showVisualizer);
 
-  const { devices, refresh: refreshDevices } = useAudioDevices();
-  const [selectedDeviceId, setSelectedDeviceId] = useState("");
+  const {
+    devices,
+    refresh: refreshDevices,
+    selectedDeviceId,
+    setSelectedDeviceId,
+  } = useAudioDevices();
 
   const audioCtxRef = useRef(null);
   const analyserRef = useRef(null);
@@ -161,13 +168,6 @@ const Tuner = ({ showVisualizer = false, onUpdateWidgetProps }) => {
     setLocalShowVisualizer(showVisualizer);
   }, [showVisualizer]);
 
-  // Default selected device
-  useEffect(() => {
-    if (!selectedDeviceId && devices.length > 0) {
-      setSelectedDeviceId(devices[0].deviceId);
-    }
-  }, [devices, selectedDeviceId]);
-
   // Start microphone
   const startMic = async (deviceIdOverride) => {
     setError("");
@@ -179,31 +179,17 @@ const Tuner = ({ showVisualizer = false, onUpdateWidgetProps }) => {
         autoGainControl: false,
         sampleRate: 44100,
       };
-      if (deviceId) {
-        audioConstraints.deviceId = { exact: deviceId };
-      }
 
-      let stream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: audioConstraints,
-        });
-      } catch (e) {
-        // If the chosen device id is stale/unavailable, fall back to default mic
-        if (deviceId && e && e.name === "OverconstrainedError") {
-          delete audioConstraints.deviceId;
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: audioConstraints,
-          });
-        } else {
-          throw e;
-        }
-      }
+      const stream = await getUserMediaWithDevice(audioConstraints, deviceId);
 
       streamRef.current = stream;
       const track = stream.getAudioTracks()[0];
       const settings = track?.getSettings?.();
-      if (settings?.deviceId) setSelectedDeviceId(settings.deviceId);
+      // Remember the device actually used, including when falling back to the
+      // system default because the saved device was unavailable.
+      if (settings?.deviceId && settings.deviceId !== selectedDeviceId) {
+        setSelectedDeviceId(settings.deviceId);
+      }
       refreshDevices();
       audioCtxRef.current = new (window.AudioContext ||
         window.webkitAudioContext)();

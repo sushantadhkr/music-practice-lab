@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Mic, Square, Play, Pause, Download, Trash2 } from "lucide-react";
-import { useAudioDevices } from "../../hooks/useAudioDevices";
+import {
+  useAudioDevices,
+  getUserMediaWithDevice,
+} from "../../hooks/useAudioDevices";
 
 const Recording = ({ onUpdateWidgetProps }) => {
   const [isRecording, setIsRecording] = useState(false);
@@ -16,8 +19,12 @@ const Recording = ({ onUpdateWidgetProps }) => {
   const [countdownBpm, setCountdownBpm] = useState(90); // Same default as metronome
   const [activeMetronomeBpm, setActiveMetronomeBpm] = useState(null);
 
-  const { devices, refresh: refreshDevices } = useAudioDevices();
-  const [selectedDeviceId, setSelectedDeviceId] = useState("");
+  const {
+    devices,
+    refresh: refreshDevices,
+    selectedDeviceId,
+    setSelectedDeviceId,
+  } = useAudioDevices();
 
   const audioRef = useRef(null);
   const timerRef = useRef(null);
@@ -32,13 +39,6 @@ const Recording = ({ onUpdateWidgetProps }) => {
       return () => clearTimeout(timeoutId);
     }
   }, [localRecordings, onUpdateWidgetProps]);
-
-  // Default selected device
-  useEffect(() => {
-    if (!selectedDeviceId && devices.length > 0) {
-      setSelectedDeviceId(devices[0].deviceId);
-    }
-  }, [devices, selectedDeviceId]);
 
   // Format time helper
   const formatTime = useMemo(
@@ -154,28 +154,17 @@ const Recording = ({ onUpdateWidgetProps }) => {
         noiseSuppression: true,
         sampleRate: 44100,
       };
-      if (selectedDeviceId) {
-        audioConstraints.deviceId = { exact: selectedDeviceId };
-      }
-      let mediaStream;
-      try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          audio: audioConstraints,
-        });
-      } catch (e) {
-        if (selectedDeviceId && e && e.name === "OverconstrainedError") {
-          delete audioConstraints.deviceId;
-          mediaStream = await navigator.mediaDevices.getUserMedia({
-            audio: audioConstraints,
-          });
-        } else {
-          throw e;
-        }
-      }
+      const mediaStream = await getUserMediaWithDevice(
+        audioConstraints,
+        selectedDeviceId,
+      );
 
       const track = mediaStream.getAudioTracks()[0];
       const settings = track?.getSettings?.();
-      if (settings?.deviceId) setSelectedDeviceId(settings.deviceId);
+      // Remember the device actually used, including after a fallback.
+      if (settings?.deviceId && settings.deviceId !== selectedDeviceId) {
+        setSelectedDeviceId(settings.deviceId);
+      }
       refreshDevices();
 
       setStream(mediaStream);
