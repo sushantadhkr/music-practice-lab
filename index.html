@@ -2,14 +2,173 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="/music-practice-lab/music-practice-lab.svg" type="image/png" />
-    <title>Music Practice Lab</title>
-    <script type="module" crossorigin src="/music-practice-lab/assets/index-CR9ZuM9S.js"></script>
-    <link rel="stylesheet" crossorigin href="/music-practice-lab/assets/index-99z0U0Vh.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Music Practice Lab — Free Metronome, Tuner, Ear Trainer &amp; Music Theory Tools</title>
+    <meta
+      name="description"
+      content="Free browser-based music practice studio with a metronome, chromatic tuner, drone, ear trainer, chord and scale labs, fretboard trainer, drum machine, looper, recorder, and original practice games. No account, no ads, and your audio stays on your device."
+    />
+    <meta
+      name="keywords"
+      content="music practice, online metronome, chromatic tuner, ear training, chord progression generator, chord library, scale finder, guitar fretboard trainer, drum machine, looper, audio recorder, music theory tools, practice planner, transposer, music games, melody echo, beatkeeper, fretle"
+    />
+    <meta name="author" content="Sushant Adhikari" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="application-name" content="Music Practice Lab" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Music Practice Lab" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#e4ebe2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101713" media="(prefers-color-scheme: dark)" />
+
+    <!-- Set the theme before the first paint so dark-mode reloads never flash white. -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("mpl-theme");
+          var theme =
+            stored === "dark" || stored === "light"
+              ? stored
+              : window.matchMedia &&
+                  window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          var root = document.documentElement;
+          root.dataset.theme = theme;
+          root.classList.toggle("dark", theme === "dark");
+          root.style.colorScheme = theme;
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < metas.length; i += 1) {
+            metas[i].setAttribute("content", theme === "dark" ? "#101713" : "#e4ebe2");
+          }
+        } catch (error) {
+          /* localStorage can be unavailable in strict privacy modes */
+        }
+      })();
+    </script>
+    <style>
+      html {
+        background-color: #e4ebe2;
+      }
+      html[data-theme="dark"] {
+        background-color: #101713;
+      }
+      html[data-theme="dark"] body {
+        background-color: #101713;
+        color: #e9f0e7;
+      }
+    </style>
+
+    <link rel="canonical" href="https://sushantadhkr.github.io/music-practice-lab/" />
+    <link rel="icon" type="image/svg+xml" href="/music-practice-lab/music-practice-lab.svg?v=2" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/music-practice-lab/icon-192.png?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/music-practice-lab/apple-touch-icon.png?v=2" />
+    <link rel="manifest" href="/music-practice-lab/site.webmanifest?v=2" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Music Practice Lab" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Music Practice Lab — Free Metronome, Tuner, Ear Trainer &amp; Music Theory Tools" />
+    <meta
+      property="og:description"
+      content="A calm, modular practice studio with a metronome, tuner, ear trainer, chord and scale labs, drum machine, looper, recorder, and original music games. Free, local-first, and private."
+    />
+    <meta property="og:url" content="https://sushantadhkr.github.io/music-practice-lab/" />
+    <meta property="og:image" content="https://sushantadhkr.github.io/music-practice-lab/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Music Practice Lab — a sage-green practice canvas with metronome, tuner, ear trainer and chord tools" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Music Practice Lab — Free Metronome, Tuner, Ear Trainer &amp; Music Theory Tools" />
+    <meta
+      name="twitter:description"
+      content="A calm, modular practice studio with a metronome, tuner, ear trainer, chord and scale labs, drum machine, looper, recorder, and original music games."
+    />
+    <meta name="twitter:image" content="https://sushantadhkr.github.io/music-practice-lab/og-image.png" />
+    <meta name="twitter:image:alt" content="Music Practice Lab — practice tools on an infinite sage-green canvas" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "@id": "https://sushantadhkr.github.io/music-practice-lab/#app",
+            "name": "Music Practice Lab",
+            "url": "https://sushantadhkr.github.io/music-practice-lab/",
+            "description": "A free, modular music practice studio with a metronome, tuner, drone, ear and fretboard trainers, chord and scale labs, drum machine, recording studio, looper, practice planner, and original music games.",
+            "applicationCategory": "MusicApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires a modern web browser with JavaScript and Web Audio.",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "Online metronome with subdivisions and tap tempo",
+              "Chromatic microphone tuner",
+              "Ear trainer for intervals, chords and scales",
+              "Chord progression generator and chord library",
+              "Scale explorer and random scale workout",
+              "Guitar and ukulele fretboard trainer",
+              "Drum machine and rhythm games",
+              "Multi-layer looper and audio recorder",
+              "Practice planner and notebook",
+              "Infinite canvas with multiple workspaces",
+              "Compact mobile mode"
+            ],
+            "screenshot": "https://sushantadhkr.github.io/music-practice-lab/og-image.png",
+            "softwareVersion": "1.0",
+            "author": {
+              "@type": "Person",
+              "name": "Sushant Adhikari",
+              "url": "https://github.com/sushantadhkr"
+            },
+            "sameAs": ["https://github.com/sushantadhkr"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://sushantadhkr.github.io/music-practice-lab/#website",
+            "url": "https://sushantadhkr.github.io/music-practice-lab/",
+            "name": "Music Practice Lab",
+            "description": "Free browser-based music practice tools, theory labs, ear training and recording studio.",
+            "inLanguage": "en",
+            "publisher": {
+              "@id": "https://sushantadhkr.github.io/music-practice-lab/#app"
+            }
+          }
+        ]
+      }
+    </script>
+    <script type="module" crossorigin src="/music-practice-lab/assets/index-02tIWhun.js"></script>
+    <link rel="stylesheet" crossorigin href="/music-practice-lab/assets/index-CFzLkWRq.css">
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="font-family: system-ui, sans-serif; padding: 32px; max-width: 760px; margin: 0 auto">
+        <h1>Music Practice Lab</h1>
+        <p>
+          Music Practice Lab is a free browser-based music practice studio with a
+          metronome, chromatic tuner, drone, ear trainer, chord and scale labs,
+          guitar and ukulele fretboard trainer, drum machine, looper, recorder,
+          practice planner, and original music games. It works on desktop, tablet,
+          and phone, with an automatic compact mode on small screens.
+        </p>
+        <p>Please enable JavaScript to use the interactive tools.</p>
+      </main>
+    </noscript>
   </body>
 </html>

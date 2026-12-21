@@ -1,0 +1,42 @@
+{
+  "id": "/music-practice-lab/",
+  "name": "Music Practice Lab",
+  "short_name": "Practice Lab",
+  "description": "Free browser-based music practice tools, theory labs, ear training, original games and recording studio.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/music-practice-lab/",
+  "scope": "/music-practice-lab/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#e4ebe2",
+  "theme_color": "#274638",
+  "categories": ["music", "education", "utilities"],
+  "icons": [
+    {
+      "src": "/music-practice-lab/icon-192.png?v=2",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/music-practice-lab/icon-512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/music-practice-lab/icon-512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/music-practice-lab/music-practice-lab.svg?v=2",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

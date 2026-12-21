@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#892DFB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 2v20M8 5h8M8 19h8" />
-    <path d="M10 12v-4c0-1.1.9-2 2-2s2 .9 2 2v4" />
-    <circle cx="12" cy="14" r="2" />
-
-    <circle cx="12" cy="12" r="9" stroke-dasharray="2 4" stroke-opacity="0.5"/>
-    <path d="M12 12L12 7" stroke-dasharray="2 4" stroke-opacity="0.5"/>
-    <path d="M12 12L15 13.5" stroke-dasharray="2 4" stroke-opacity="0.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="Music Practice Lab">
+  <rect x="1.5" y="1.5" width="37" height="37" rx="12.5" fill="#274638"/>
+  <rect x="4.75" y="4.75" width="30.5" height="30.5" rx="9.75" fill="none" stroke="#f9f7ee" stroke-opacity=".16" stroke-width="1"/>
+  <path d="M10.5 27.2V18.4c0-3.15 2.05-5.3 4.85-5.3 2.35 0 3.95 1.5 4.35 3.75.45-2.25 2.05-3.75 4.4-3.75 2.8 0 4.8 2.15 4.8 5.3v8.8" fill="none" stroke="#f9f7ee" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="30.6" cy="10.4" r="2.55" fill="#d68f74"/>
+  <path d="M30.6 12.95v4.1" fill="none" stroke="#d68f74" stroke-width="1.7" stroke-linecap="round" opacity=".75"/>
 </svg>
