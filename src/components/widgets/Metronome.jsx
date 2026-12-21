@@ -1,410 +1,393 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Minus, Plus } from "lucide-react";
-
-const B4_FREQ = 493.88;
-const C5_FREQ = 523.25;
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { MousePointerClick, Pause, Play } from "lucide-react";
+import { Button } from "../ui/Button";
+import Select from "../ui/Select";
+import Segmented from "../ui/Segmented";
+import Slider from "../ui/Slider";
+import Switch from "../ui/Switch";
+import { getAudioContext } from "../../lib/audio";
+import {
+  clampBpm,
+  METRONOME_MAX_BPM,
+  METRONOME_MIN_BPM,
+  tempoName,
+} from "../../lib/tempo";
+import { useHotkey } from "../../hooks/useHotkey";
+import { toast } from "../../lib/toast";
+import { useWidgetActivity } from "../../hooks/useWidgetActivity";
 
 const SUBDIVISIONS = [
-  { label: "Quarter notes", value: 1 },
-  { label: "Eighth notes", value: 2 },
-  { label: "Triplets", value: 3 },
-  { label: "Sixteenth notes", value: 4 },
-  { label: "Sextuplets ", value: 6 },
+  { value: 1, label: "Quarter notes" },
+  { value: 2, label: "Eighth notes" },
+  { value: 3, label: "Triplets" },
+  { value: 4, label: "Sixteenth notes" },
+  { value: 6, label: "Sextuplets" },
 ];
+const SUB_OPTIONS = SUBDIVISIONS.map((item) => ({
+  value: item.value,
+  label: item.label,
+}));
+const BEAT_OPTIONS = [2, 3, 4, 5, 6, 7].map((value) => ({
+  value,
+  label: String(value),
+}));
+const VALID_SUBS = new Set(SUBDIVISIONS.map((item) => item.value));
 
-const Metronome = ({
-  widgetId,
-  onUpdateWidgetProps,
-  bpm: bpmProp,
-  vol: volProp,
-  beatsPerMeasure: bpmMeasureProp,
-  accentFirstBeat: accentProp,
-}) => {
-  const [bpm, setBpm] = useState(bpmProp ?? 120);
-  const [vol, setVol] = useState(volProp ?? 50);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [beatsPerMeasure, setBeatsPerMeasure] = useState(bpmMeasureProp ?? 4);
-  const [currentBeat, setCurrentBeat] = useState(0);
-  const [currentSubdivision, setCurrentSubdivision] = useState(0);
-  const [accentFirstBeat, setAccentFirstBeat] = useState(accentProp ?? true);
-  const [subdivision, setSubdivision] = useState(1); // 1 = quarter notes
-  const intervalRef = useRef(null);
-  const audioCtxRef = useRef(null);
-  const beatStateRef = useRef({ beat: 0, sub: 0 });
-  const tapTimesRef = useRef([]);
-  const tapResetTimerRef = useRef(null);
-
-  // Play click using Web Audio API
-  const playClick = async (isAccent = false, isSubdivision = false) => {
-    let ctx = audioCtxRef.current;
-    if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      audioCtxRef.current = ctx;
-    }
-    if (ctx.state === "suspended") {
-      await ctx.resume();
-    }
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    const baseVolume = vol / 100;
-    // Subdivision clicks are softer and lower
-    if (isSubdivision) {
-      osc.frequency.value = 370; // F#4
-      gain.gain.value = 0.4 * baseVolume;
-    } else {
-      osc.frequency.value = isAccent ? C5_FREQ : B4_FREQ;
-      gain.gain.value = isAccent ? baseVolume : 0.8 * baseVolume;
-    }
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.08);
-    osc.stop(ctx.currentTime + 0.08);
-    osc.onended = () => {
+function scheduleClick(ctx, time, type, volume) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const level = Math.max(0.0001, (volume / 100) * 0.5);
+  let frequency = 660;
+  let peak = level * 0.8;
+  if (type === "accent") {
+    frequency = 920;
+    peak = level;
+  } else if (type === "sub") {
+    frequency = 430;
+    peak = level * 0.35;
+  }
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(frequency, time);
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.exponentialRampToValueAtTime(peak, time + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(time);
+  osc.stop(time + 0.07);
+  osc.onended = () => {
+    try {
       osc.disconnect();
       gain.disconnect();
-    };
-  };
-
-  const calculateInterval = (bpm, subdivision) => 60000 / (bpm * subdivision);
-
-  const startInterval = () => {
-    intervalRef.current = setInterval(
-      () => {
-        let { beat, sub } = beatStateRef.current;
-        sub++;
-        if (sub >= subdivision) {
-          sub = 0;
-          beat = (beat + 1) % beatsPerMeasure;
-        }
-        if (sub === 0) {
-          playClick(accentFirstBeat && beat === 0, false);
-        } else {
-          playClick(false, true);
-        }
-        beatStateRef.current = { beat, sub };
-        setCurrentBeat(beat);
-        setCurrentSubdivision(sub);
-      },
-      calculateInterval(bpm, subdivision),
-    );
-  };
-
-  const handleStart = async () => {
-    if (isPlaying) return;
-    setIsPlaying(true);
-    beatStateRef.current = { beat: 0, sub: 0 };
-    setCurrentBeat(0);
-    setCurrentSubdivision(0);
-    await playClick(!!accentFirstBeat, false);
-    startInterval();
-  };
-
-  const handleStop = () => {
-    setIsPlaying(false);
-    clearInterval(intervalRef.current);
-    intervalRef.current = null;
-    beatStateRef.current = { beat: 0, sub: 0 };
-    setCurrentBeat(0);
-    setCurrentSubdivision(0);
-  };
-
-  const handleChangeBpm = (value) => {
-    const newBpm = Math.min(240, Math.max(40, Number(value)));
-    setBpm(newBpm);
-
-    if (isPlaying) {
-      clearInterval(intervalRef.current);
-      beatStateRef.current = { beat: 0, sub: 0 };
-      setCurrentBeat(0);
-      setCurrentSubdivision(0);
-      startInterval();
+    } catch {
+      // ignore
     }
   };
+}
+
+export default function Metronome({
+  bpm: bpmProp,
+  vol: volProp,
+  beatsPerMeasure: beatsProp,
+  accentFirstBeat: accentProp,
+  subdivision: subProp,
+  hotkeyOwner = true,
+  onUpdateWidgetProps,
+}) {
+  const [bpm, setBpm] = useState(() => clampBpm(bpmProp ?? 120));
+  const [vol, setVol] = useState(() => {
+    const n = Number(volProp);
+    return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 55;
+  });
+  const [beatsPerMeasure, setBeatsPerMeasure] = useState(() => {
+    const n = Number(beatsProp);
+    return [2, 3, 4, 5, 6, 7].includes(n) ? n : 4;
+  });
+  const [accentFirstBeat, setAccentFirstBeat] = useState(() =>
+    accentProp === undefined ? true : Boolean(accentProp),
+  );
+  const [subdivision, setSubdivision] = useState(() => {
+    const n = Number(subProp);
+    return VALID_SUBS.has(n) ? n : 1;
+  });
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentBeat, setCurrentBeat] = useState(0);
+  useWidgetActivity({ running: isPlaying, sound: isPlaying });
+  const [currentSub, setCurrentSub] = useState(0);
+  const [tapping, setTapping] = useState(false);
+
+  const isPlayingRef = useRef(false);
+  const bpmRef = useRef(bpm);
+  bpmRef.current = bpm;
+  const volRef = useRef(vol);
+  volRef.current = vol;
+  const beatsRef = useRef(beatsPerMeasure);
+  beatsRef.current = beatsPerMeasure;
+  const accentRef = useRef(accentFirstBeat);
+  accentRef.current = accentFirstBeat;
+  const subRef = useRef(subdivision);
+  subRef.current = subdivision;
+
+  const intervalIdRef = useRef(null);
+  const uiTimersRef = useRef(new Set());
+  const schedulerRef = useRef({ nextNoteTime: 0, beat: 0, sub: 0 });
+  const tapTimesRef = useRef([]);
+  const tapResetRef = useRef(null);
+  const tapFlashRef = useRef(null);
+
+  const clearUiTimers = useCallback(() => {
+    uiTimersRef.current.forEach((id) => clearTimeout(id));
+    uiTimersRef.current.clear();
+  }, []);
+
+  const scheduleAhead = useCallback(() => {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const state = schedulerRef.current;
+    const horizon = ctx.currentTime + 0.12;
+    while (state.nextNoteTime < horizon) {
+      const beat = state.beat;
+      const sub = state.sub;
+      const type = sub === 0 ? (accentRef.current && beat === 0 ? "accent" : "beat") : "sub";
+      scheduleClick(ctx, state.nextNoteTime, type, volRef.current);
+
+      const delay = Math.max(0, (state.nextNoteTime - ctx.currentTime) * 1000);
+      const beatSnapshot = beat;
+      const subSnapshot = sub;
+      const timerId = setTimeout(() => {
+        uiTimersRef.current.delete(timerId);
+        setCurrentBeat(beatSnapshot);
+        setCurrentSub(subSnapshot);
+      }, delay);
+      uiTimersRef.current.add(timerId);
+
+      let nextSub = sub + 1;
+      let nextBeat = beat;
+      if (nextSub >= subRef.current) {
+        nextSub = 0;
+        nextBeat = (beat + 1) % beatsRef.current;
+      }
+      state.sub = nextSub;
+      state.beat = nextBeat;
+      state.nextNoteTime += 60 / (bpmRef.current * subRef.current);
+    }
+  }, []);
+
+  const resetSequence = useCallback(() => {
+    clearUiTimers();
+    setCurrentBeat(0);
+    setCurrentSub(0);
+    const ctx = getAudioContext();
+    const now = ctx ? ctx.currentTime : 0;
+    schedulerRef.current = {
+      nextNoteTime: now + 0.06,
+      beat: 0,
+      sub: 0,
+    };
+  }, [clearUiTimers]);
+
+  const stop = useCallback(() => {
+    isPlayingRef.current = false;
+    setIsPlaying(false);
+    if (intervalIdRef.current) {
+      clearInterval(intervalIdRef.current);
+      intervalIdRef.current = null;
+    }
+    clearUiTimers();
+    setCurrentBeat(0);
+    setCurrentSub(0);
+  }, [clearUiTimers]);
+
+  const start = useCallback(() => {
+    if (isPlayingRef.current) return;
+    const ctx = getAudioContext();
+    if (!ctx) {
+      toast("Web Audio is not available in this browser.", "error");
+      return;
+    }
+    ctx.resume?.().catch(() => {});
+    resetSequence();
+    isPlayingRef.current = true;
+    setIsPlaying(true);
+    scheduleAhead();
+    intervalIdRef.current = setInterval(scheduleAhead, 25);
+  }, [resetSequence, scheduleAhead]);
+
+  const toggle = useCallback(() => {
+    if (isPlayingRef.current) stop();
+    else start();
+  }, [start, stop]);
+
+  const changeBpm = useCallback((value) => {
+    setBpm(clampBpm(value));
+  }, []);
+
+  // Cleanup on unmount.
+  useEffect(
+    () => () => {
+      isPlayingRef.current = false;
+      if (intervalIdRef.current) clearInterval(intervalIdRef.current);
+      if (tapResetRef.current) clearTimeout(tapResetRef.current);
+      if (tapFlashRef.current) clearTimeout(tapFlashRef.current);
+      clearUiTimers();
+    },
+    [clearUiTimers],
+  );
+
+  // Reset beat alignment when the measure or subdivision structure changes.
+  useEffect(() => {
+    if (!isPlayingRef.current) return;
+    if (intervalIdRef.current) clearInterval(intervalIdRef.current);
+    resetSequence();
+    scheduleAhead();
+    intervalIdRef.current = setInterval(scheduleAhead, 25);
+  }, [beatsPerMeasure, subdivision, accentFirstBeat, resetSequence, scheduleAhead]);
+
+  // Persist settings.
+  useEffect(() => {
+    onUpdateWidgetProps?.({
+      bpm,
+      vol,
+      beatsPerMeasure,
+      accentFirstBeat,
+      subdivision,
+    });
+  }, [bpm, vol, beatsPerMeasure, accentFirstBeat, subdivision, onUpdateWidgetProps]);
+
+  // Receive tempo from Tap Tempo.
+  useEffect(() => {
+    const onSetBpm = (event) => {
+      const next = Number(event.detail?.bpm);
+      if (!Number.isFinite(next)) return;
+      const clamped = clampBpm(next);
+      setBpm(clamped);
+      toast(`Metronome set to ${clamped} BPM`, "success");
+    };
+    window.addEventListener("mpl:set-bpm", onSetBpm);
+    return () => window.removeEventListener("mpl:set-bpm", onSetBpm);
+  }, []);
+
+  // Keyboard shortcuts.
+  useHotkey([" ", "m"], toggle, { enabled: hotkeyOwner !== false });
+  useHotkey(["+", "="], () => changeBpm(bpmRef.current + 1), {
+    enabled: hotkeyOwner !== false,
+    allowRepeat: true,
+  });
+  useHotkey("-", () => changeBpm(bpmRef.current - 1), {
+    enabled: hotkeyOwner !== false,
+    allowRepeat: true,
+  });
 
   const handleTap = () => {
     const now = performance.now();
-    const TAP_TIMEOUT = 2000;
-    const previous = tapTimesRef.current;
-    const taps =
-      previous.length > 0 && now - previous[previous.length - 1] > TAP_TIMEOUT
-        ? [now]
-        : [...previous, now].slice(-8);
-    tapTimesRef.current = taps;
-
-    if (taps.length >= 2) {
+    const prev = tapTimesRef.current;
+    const recent = prev.length > 0 && now - prev[prev.length - 1] > 2000 ? [] : prev;
+    const next = [...recent, now].slice(-6);
+    tapTimesRef.current = next;
+    if (next.length >= 2) {
       let total = 0;
-      for (let i = 1; i < taps.length; i++) total += taps[i] - taps[i - 1];
-      const avgMs = total / (taps.length - 1);
-      if (avgMs > 0) {
-        handleChangeBpm(Math.round(60000 / avgMs));
-      }
+      for (let i = 1; i < next.length; i++) total += next[i] - next[i - 1];
+      const avg = total / (next.length - 1);
+      if (avg > 0) changeBpm(60000 / avg);
     }
-
-    if (tapResetTimerRef.current) clearTimeout(tapResetTimerRef.current);
-    tapResetTimerRef.current = setTimeout(() => {
+    setTapping(true);
+    if (tapFlashRef.current) clearTimeout(tapFlashRef.current);
+    tapFlashRef.current = setTimeout(() => setTapping(false), 130);
+    if (tapResetRef.current) clearTimeout(tapResetRef.current);
+    tapResetRef.current = setTimeout(() => {
       tapTimesRef.current = [];
-    }, TAP_TIMEOUT);
+    }, 2000);
   };
-
-  const handleChangeVolume = (value) => {
-    setVol(value);
-
-    if (isPlaying) {
-      clearInterval(intervalRef.current);
-      beatStateRef.current = { beat: 0, sub: 0 };
-      setCurrentBeat(0);
-      setCurrentSubdivision(0);
-      startInterval();
-    }
-  };
-
-  // When subdivision, beatsPerMeasure, or accent changes, reset everything and restart if playing
-  useEffect(() => {
-    if (!isPlaying) return;
-    clearInterval(intervalRef.current);
-    beatStateRef.current = { beat: 0, sub: 0 };
-    setCurrentBeat(0);
-    setCurrentSubdivision(0);
-    startInterval();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subdivision, beatsPerMeasure, accentFirstBeat]);
-
-  // cleanup on unmount
-  useEffect(() => {
-    return () => {
-      clearInterval(intervalRef.current);
-      if (tapResetTimerRef.current) clearTimeout(tapResetTimerRef.current);
-      if (audioCtxRef.current) {
-        audioCtxRef.current.close();
-      }
-    };
-  }, []);
-
-  // persist settings when they change
-  useEffect(() => {
-    if (typeof onUpdateWidgetProps === "function") {
-      onUpdateWidgetProps({
-        bpm,
-        vol,
-        beatsPerMeasure,
-        accentFirstBeat,
-        subdivision,
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bpm, vol, beatsPerMeasure, accentFirstBeat, subdivision]);
-
-  useEffect(() => {
-    const onKey = (e) => {
-      // Ignore shortcuts while typing in text fields. Non-text controls such as
-      // the BPM slider and checkboxes should not swallow the Space shortcut.
-      const target = e.target;
-      const tag = target?.tagName?.toLowerCase();
-      const inputType =
-        tag === "input"
-          ? (target.getAttribute("type") || "text").toLowerCase()
-          : "";
-      const isTextEntry =
-        tag === "textarea" ||
-        target?.isContentEditable ||
-        (tag === "input" &&
-          !["range", "checkbox", "radio", "button", "submit", "reset"].includes(
-            inputType,
-          ));
-      if (isTextEntry || e.ctrlKey || e.metaKey || e.altKey) {
-        return;
-      }
-
-      if (e.code === "Space" || e.key === " ") {
-        e.preventDefault();
-        // Ignore key repeat so holding Space does not rapidly toggle playback.
-        if (e.repeat) return;
-        isPlaying ? handleStop() : handleStart();
-      } else if (e.key === "+" || e.key === "=") {
-        e.preventDefault();
-        handleChangeBpm(bpm + 1);
-      } else if (e.key === "-") {
-        e.preventDefault();
-        handleChangeBpm(bpm - 1);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bpm, isPlaying]);
 
   return (
-    <div className="max-w-sm p-6 rounded-xl text-center shadow-lg font-sans bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100">
-      <h2 className="text-2xl font-semibold mb-6">Metronome</h2>
-
-      {/* BPM Display */}
-      <div className="flex flex-col items-center mb-4">
-        <span className="text-4xl font-bold">{bpm}</span>
-        <span className="text-sm opacity-70">BPM</span>
+    <div className="w-body metro">
+      <div style={{ textAlign: "center" }}>
+        <div className="metro-bpm w-display">{bpm}</div>
+        <div className="metro-bpm-unit">Beats per minute</div>
+        <div className="metro-tempo" style={{ marginTop: 6, display: "inline-block" }}>
+          {tempoName(bpm)}
+        </div>
       </div>
 
-      {/* Visual beat indicator with subdivisions */}
-      <div className="flex flex-col items-center gap-1 mb-4">
-        <div className="flex items-center justify-center gap-2">
-          {Array.from({ length: beatsPerMeasure }).map((_, idx) => {
-            const isActive = idx === currentBeat;
-            const isAccent = accentFirstBeat && idx === 0;
+      <div>
+        <div className="metro-beats" aria-hidden="true">
+          {Array.from({ length: beatsPerMeasure }, (_, index) => {
+            const isAccent = accentFirstBeat && index === 0;
+            const isActive = isPlaying && index === currentBeat;
             return (
-              <div
-                key={idx}
-                className={`w-3 h-3 rounded-full transition-all ${
-                  isActive
-                    ? isAccent
-                      ? "bg-red-500 scale-125"
-                      : "bg-sky-500 scale-110"
-                    : "bg-gray-300 dark:bg-gray-600"
-                }`}
+              <span
+                key={index}
+                className={`metro-beat ${isAccent ? "accent" : ""} ${isActive ? "on" : ""}`}
               />
             );
           })}
         </div>
-        {/* Subdivision dots */}
-        <div className="flex items-center justify-center gap-1 mt-1">
-          {Array.from({ length: subdivision }).map((_, idx) => (
-            <div
-              key={idx}
-              className={`w-2 h-2 rounded-full transition-all ${
-                idx === currentSubdivision
-                  ? "bg-green-500 scale-110"
-                  : "bg-gray-200 dark:bg-gray-700"
-              }`}
+        <div className="metro-subs" aria-hidden="true">
+          {Array.from({ length: subdivision }, (_, index) => (
+            <span
+              key={index}
+              className={`metro-sub ${isPlaying && index === currentSub ? "on" : ""}`}
             />
           ))}
         </div>
       </div>
 
-      {/* BPM Controls */}
-      <div className="flex justify-center items-center space-x-4 mb-6">
-        <button
-          className="p-2 rounded-full bg-red-400 cursor-pointer hover:bg-red-500 transition"
-          onClick={() => handleChangeBpm(bpm - 5)}
-        >
-          <Minus />
-        </button>
-
-        <button
-          className="p-2 rounded-full bg-blue-400 cursor-pointer hover:bg-blue-500 transition"
-          onClick={() => handleChangeBpm(bpm + 5)}
-        >
-          <Plus />
-        </button>
-      </div>
-
-      {/* Tap tempo */}
-      <div className="flex justify-center mb-6">
-        <button
-          type="button"
-          className="px-6 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-semibold transition cursor-pointer"
-          onClick={handleTap}
-          title="Tap repeatedly to set the tempo"
-        >
-          TAP
-        </button>
-      </div>
-
-      {/* Options */}
-      <div className="grid grid-cols-2 gap-3 mb-6 text-left">
-        <div>
-          <label className="block text-sm mb-1">Beats per measure</label>
-          <select
-            value={beatsPerMeasure}
-            onChange={(e) => setBeatsPerMeasure(Number(e.target.value))}
-            className="w-full bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded px-2 py-1"
-          >
-            {[2, 3, 4, 5, 6, 7].map((n) => (
-              <option key={n} value={n}>
-                {n}/4
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-end">
-          <label className="inline-flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={accentFirstBeat}
-              onChange={(e) => setAccentFirstBeat(e.target.checked)}
-            />
-            Accent first beat
-          </label>
-        </div>
-      </div>
-
-      {/* Subdivision Selector */}
-      <div className="mb-6">
-        <label className="block text-sm mb-1">Subdivision</label>
-        <select
+      <div className="mpl-field" style={{ width: "100%" }}>
+        <span className="mpl-label" style={{ marginBottom: 0, textAlign: "left" }}>
+          Subdivision
+        </span>
+        <Select
           value={subdivision}
-          onChange={(e) => setSubdivision(Number(e.target.value))}
-          className="w-full bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded px-2 py-1"
-        >
-          {SUBDIVISIONS.map((sub) => (
-            <option key={sub.value} value={sub.value}>
-              {sub.label}
-            </option>
-          ))}
-        </select>
+          onChange={setSubdivision}
+          options={SUB_OPTIONS}
+          ariaLabel="Subdivision"
+        />
       </div>
 
-      {/* BPM Slider */}
-      <div className="mb-6">
-        <input
-          type="range"
-          min="40"
-          max="240"
+      <div className="mpl-field" style={{ width: "100%" }}>
+        <span className="mpl-label" style={{ marginBottom: 0, textAlign: "left" }}>
+          Beats per measure (4/4)
+        </span>
+        <Segmented
+          options={BEAT_OPTIONS}
+          value={beatsPerMeasure}
+          onChange={setBeatsPerMeasure}
+          ariaLabel="Beats per measure"
+        />
+      </div>
+
+      <div className="w-panel field w-col" style={{ width: "100%", gap: 8 }}>
+        <Slider
+          label="Tempo"
           value={bpm}
-          className="w-full h-2 rounded-lg bg-gray-200 dark:bg-gray-700 appearance-none cursor-pointer accent-sky-400"
-          onChange={(e) => handleChangeBpm(e.target.value)}
+          min={METRONOME_MIN_BPM}
+          max={METRONOME_MAX_BPM}
+          step={1}
+          onChange={changeBpm}
+          format={(value) => `${value} BPM`}
+          ariaLabel="Tempo"
         />
-      </div>
-
-      {/* BPM Slider */}
-      <div className="mb-6">
-        <input
-          type="range"
-          min="0"
-          max="100"
+        <Slider
+          label="Volume"
           value={vol}
-          className="absolute w-[100px] right-0 top-[200px] h-2 rounded-lg bg-gray-200 dark:bg-gray-700 rotate-270 appearance-none cursor-pointer accent-sky-400"
-          title="Volume"
-          onChange={(e) => handleChangeVolume(e.target.value)}
+          min={0}
+          max={100}
+          step={1}
+          onChange={setVol}
+          format={(value) => `${value}%`}
+          ariaLabel="Metronome volume"
         />
       </div>
 
-      {/* Controls */}
-      <div className="flex justify-between ">
-        {!isPlaying ? (
-          <button
-            className="text-white flex-1 mx-2 py-3 rounded-lg bg-sky-600 hover:bg-sky-700 font-semibold transition cursor-pointer"
-            onClick={handleStart}
-          >
-            ▶ Start{" "}
-            <span className="hidden lg:inline text-xs bg-sky-400 px-2 py-1 rounded">
-              space
-            </span>
-          </button>
-        ) : (
-          <button
-            className="text-white flex-1 mx-2 py-3 rounded-lg bg-red-500 hover:bg-red-600 font-semibold transition cursor-pointer"
-            onClick={handleStop}
-          >
-            ■ Stop{" "}
-            <span className="hidden lg:inline text-xs bg-red-400 px-2 py-1 rounded">
-              space
-            </span>
-          </button>
-        )}
+      <Switch
+        label="Accent first beat"
+        checked={accentFirstBeat}
+        onChange={setAccentFirstBeat}
+      />
+
+      <div className="w-row" style={{ width: "100%", gap: 8 }}>
+        <Button
+          variant={isPlaying ? "clay" : "primary"}
+          size="lg"
+          grow
+          className="metro-main-btn"
+          onClick={toggle}
+        >
+          {isPlaying ? <Pause size={17} /> : <Play size={17} />}
+          {isPlaying ? "Stop" : "Start"}
+          <span className="mpl-kbd w-kbd">space</span>
+        </Button>
+        <Button
+          variant="soft"
+          size="lg"
+          onClick={handleTap}
+          title="Tap tempo"
+          className={tapping ? "tap-flash" : ""}
+        >
+          <MousePointerClick size={17} />
+          Tap
+        </Button>
       </div>
     </div>
   );
-};
-
-export default Metronome;
+}
