@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Live app
+    url: https://sushantadhkr.github.io/music-practice-lab/
+    about: Open the latest version of Music Practice Lab.
+  - name: Questions and ideas
+    url: https://github.com/sushantadhkr/music-practice-lab/discussions
+    about: Ask for help or discuss a practice workflow with the community.

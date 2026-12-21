@@ -1,0 +1,54 @@
+name: Feature request
+description: Suggest a new tool, workflow, or improvement for Music Practice Lab.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing an idea. Describe the practice problem first — it helps us design a tool that fits the workflow instead of only the surface.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What practice problem would this solve?
+      description: What are you trying to do today, and where does the current workflow fall short?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the tool, control, or interaction you have in mind. Sketches and references are welcome.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where does this idea belong?
+      options:
+        - Workspace / canvas
+        - Rhythm & time
+        - Pitch & ear
+        - Harmony & fretboard
+        - Studio & notes
+        - PWA / offline behavior
+        - Accessibility / keyboard
+        - Documentation / polish
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Are there workarounds or existing tools that come close?
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add links, screenshots, or details about your instrument and practice routine if relevant.
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be willing to help implement this.
