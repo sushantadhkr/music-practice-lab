@@ -1,125 +1,311 @@
-import React, { useState, useRef } from "react";
-import { Download, Upload, Plus, Github, Menu, X } from "lucide-react";
-import logo from "/music-practice-lab.svg?url";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AppWindow,
+  Download,
+  Ellipsis,
+  GalleryHorizontal,
+  Github,
+  Lightbulb,
+  Maximize,
+  Moon,
+  PanelsTopLeft,
+  Plus,
+  Search,
+  Sun,
+  Upload,
+} from "lucide-react";
+import { useTheme } from "../../context/ThemeContext";
+import { toast } from "../../lib/toast";
+import BrandMark from "./BrandMark";
 
-const Header = ({ onAddWidget, onImportWidgets }) => {
-  const fileInputRef = useRef(null);
+const VIEW_OPTIONS = [
+  { value: "auto", label: "Auto" },
+  { value: "compact", label: "Compact" },
+  { value: "full", label: "Full" },
+];
+
+export default function Header({
+  onAddWidget,
+  onFindWidget,
+  onExport,
+  onImport,
+  onFitAll,
+  onOpenFeature,
+  onInstall,
+  canInstall = false,
+  viewMode = "auto",
+  isCompact = false,
+  isMobile = false,
+  onSetViewMode,
+}) {
+  const { isDark, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuWrapRef = useRef(null);
+  const fileInputRef = useRef(null);
 
-  const handleExport = () => {
-    const data = localStorage.getItem("mpl-widgets") || "[]";
-    const blob = new Blob([data], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "music-practice-lab-widgets.json";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (menuWrapRef.current?.contains(event.target)) return;
+      setMenuOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
-  const handleImportClick = () => fileInputRef.current?.click();
-
-  const handleImport = (e) => {
-    const file = e.target.files?.[0];
+  const handleImportFile = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(reader.result);
-        if (Array.isArray(parsed)) {
-          localStorage.setItem("mpl-widgets", JSON.stringify(parsed));
-          onImportWidgets?.(parsed);
+        const parsed = JSON.parse(String(reader.result));
+        if (!Array.isArray(parsed)) {
+          toast("That file doesn't contain a widget layout.", "error");
+          return;
         }
-      } catch {}
-      e.target.value = "";
+        onImport?.(parsed);
+      } catch {
+        toast("Could not read that JSON file.", "error");
+      }
     };
+    reader.onerror = () => toast("Could not open that file.", "error");
     reader.readAsText(file);
+    setMenuOpen(false);
   };
 
-  const ActionButtons = (
-    <>
-      <button
-        className="flex items-center w-fit gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium shadow transition"
-        onClick={onAddWidget}
-        title="Add widget (Ctrl+K)"
-      >
-        <Plus className="w-5 h-5" />
-        <span className="hidden sm:inline">Add Widget</span>
-        <span className="hidden sm:inline text-xs bg-blue-500 px-2 py-1 rounded">
-          Ctrl+K
-        </span>
-      </button>
-      <button
-        className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 w-fit bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-        onClick={handleExport}
-        title="Export widgets"
-        aria-label="Export widgets"
-      >
-        <Upload className="w-5 h-5" />
-      </button>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="application/json"
-        className="hidden"
-        onChange={handleImport}
-      />
-      <button
-        className="p-2 rounded-lg border border-gray-200 w-fit dark:border-gray-700 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-        onClick={handleImportClick}
-        title="Import widgets"
-        aria-label="Import widgets"
-      >
-        <Download className="w-5 h-5" />
-      </button>
-      <button
-        id="req-feature-btn"
-        className="px-4 py-2 bg-green-600 hover:bg-green-700 w-fit text-white rounded-lg font-semibold transition-colors cursor-pointer shadow"
-      >
-        💡
-      </button>
-      <a href="https://github.com/wormcracker" target="_blank">
-        <button className="px-4 py-2 bg-green-600 hover:bg-green-700 w-fit text-white rounded-lg font-semibold transition-colors cursor-pointer shadow">
-          <Github />
-        </button>
-      </a>
-    </>
-  );
+  const handleExportClick = () => {
+    onExport?.();
+    setMenuOpen(false);
+  };
+
+  const handleFit = () => {
+    onFitAll?.();
+    setMenuOpen(false);
+  };
+
+  const handleFeature = () => {
+    setMenuOpen(false);
+    onOpenFeature?.();
+  };
+
+  const handleAddFromMenu = () => {
+    setMenuOpen(false);
+    onAddWidget?.();
+  };
+
+  const handleFindFromMenu = () => {
+    setMenuOpen(false);
+    onFindWidget?.();
+  };
+
+  const handleInstall = () => {
+    setMenuOpen(false);
+    onInstall?.();
+  };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/80 dark:bg-gray-900/80 backdrop-blur border-b border-gray-200 dark:border-gray-800 shadow-sm">
-      <div className="max-w-full flex items-center justify-between px-4 py-3">
-        {/* Logo and Title */}
-        <div className="flex items-center gap-3">
-          <span className="w-6 h-6">
-            <img src={logo} alt="Music Practice Lab logo" />
-          </span>
-          <span className="text-2xl font-bold tracking-tight bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            Music Practice Lab
-          </span>
+    <header className="topbar">
+      <div className="brand">
+        <span className="brand-mark">
+          <BrandMark size={38} />
+        </span>
+        <div>
+          <h1>Music Practice Lab</h1>
+          <p>Your practice canvas</p>
         </div>
-
-        {/* Desktop actions */}
-        <div className="hidden md:flex items-center gap-2">{ActionButtons}</div>
-
-        {/* Mobile hamburger */}
-        <button
-          className="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
-          onClick={() => setMenuOpen((prev) => !prev)}
-          aria-label="Toggle menu"
-        >
-          {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
       </div>
 
-      {/* Mobile dropdown */}
-      {menuOpen && (
-        <div className="md:hidden flex flex-row-reverse gap-2 border-t p-4 border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-          {ActionButtons}
+      <div className="top-actions">
+        <button
+          type="button"
+          className="top-round desktop-only"
+          onClick={toggleTheme}
+          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+          title={isDark ? "Light mode" : "Dark mode"}
+        >
+          {isDark ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+        <button
+          type="button"
+          className="soft-add desktop-only"
+          onClick={onAddWidget}
+          title="Add widget (Ctrl/⌘ K)"
+        >
+          <Plus size={17} strokeWidth={2.5} />
+          <span>Add widget</span>
+        </button>
+        <button
+          type="button"
+          className="top-round mobile-only top-search-btn"
+          onClick={onFindWidget}
+          aria-label="Find widget"
+          title="Find widget (/)"
+        >
+          <Search size={18} />
+          <span className="top-round-key" aria-hidden="true">
+            /
+          </span>
+        </button>
+        <button
+          type="button"
+          className="top-round mobile-only"
+          onClick={toggleTheme}
+          aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        >
+          {isDark ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+
+        <div className="menu-wrap" ref={menuWrapRef}>
+          <button
+            type="button"
+            className="top-round"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label="Open menu"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+          >
+            <Ellipsis size={19} />
+          </button>
+          {menuOpen && (
+            <div className="top-menu" role="menu">
+              <button type="button" role="menuitem" onClick={handleAddFromMenu}>
+                <Plus size={15} className="menu-item-icon" />
+                Add widget
+                <kbd>⌘K</kbd>
+              </button>
+              <button type="button" role="menuitem" onClick={handleFindFromMenu}>
+                <Search size={15} className="menu-item-icon" />
+                Find widget
+                <kbd>/</kbd>
+              </button>
+              {!isCompact ? (
+                <button type="button" role="menuitem" onClick={handleFit}>
+                  <Maximize size={15} className="menu-item-icon" />
+                  Fit all widgets
+                </button>
+              ) : null}
+              <div className="top-menu-view">
+                <div className="top-menu-view-head">
+                  <span className="menu-item-icon">
+                    {isCompact ? (
+                      <GalleryHorizontal size={15} />
+                    ) : (
+                      <PanelsTopLeft size={15} />
+                    )}
+                  </span>
+                  <span>View</span>
+                  <span className="view-mode-state">
+                    {isCompact ? "Compact" : "Full canvas"}
+                  </span>
+                </div>
+                <div
+                  className="view-mode-options"
+                  role="group"
+                  aria-label="View mode"
+                >
+                  {VIEW_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className={`view-mode-option ${
+                        viewMode === option.value ? "active" : ""
+                      }`}
+                      onClick={() => {
+                        onSetViewMode?.(option.value);
+                        setMenuOpen(false);
+                      }}
+                      aria-pressed={viewMode === option.value}
+                      title={
+                        option.value === "auto"
+                          ? "Compact on phones, full canvas on larger screens"
+                          : option.value === "compact"
+                            ? "One widget at a time with swipe navigation"
+                            : "Infinite canvas with free arrangement"
+                      }
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="view-mode-hint">
+                  {viewMode === "auto"
+                    ? isMobile
+                      ? "Auto: compact on this phone"
+                      : "Auto: full canvas on this screen"
+                    : viewMode === "compact"
+                      ? "Compact: swipe one widget at a time"
+                      : "Full: free canvas, drag and zoom"}
+                </p>
+              </div>
+              {canInstall ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleInstall}
+                >
+                  <AppWindow size={15} className="menu-item-icon" />
+                  Install app
+                </button>
+              ) : null}
+              <div className="menu-sep" />
+              <button type="button" role="menuitem" onClick={handleExportClick}>
+                <Download size={15} className="menu-item-icon" />
+                Export layout
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  fileInputRef.current?.click();
+                }}
+              >
+                <Upload size={15} className="menu-item-icon" />
+                Import layout
+              </button>
+              <div className="menu-sep" />
+              <button type="button" role="menuitem" onClick={toggleTheme}>
+                {isDark ? (
+                  <Sun size={15} className="menu-item-icon" />
+                ) : (
+                  <Moon size={15} className="menu-item-icon" />
+                )}
+                {isDark ? "Light mode" : "Dark mode"}
+              </button>
+              <button type="button" role="menuitem" onClick={handleFeature}>
+                <Lightbulb size={15} className="menu-item-icon" />
+                Request a feature
+              </button>
+              <a
+                href="https://github.com/sushantadhkr"
+                target="_blank"
+                rel="noreferrer"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Github size={15} className="menu-item-icon" />
+                GitHub
+              </a>
+            </div>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            tabIndex={-1}
+            onChange={handleImportFile}
+          />
         </div>
-      )}
+      </div>
     </header>
   );
-};
-
-export default Header;
+}
