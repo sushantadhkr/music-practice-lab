@@ -45,7 +45,7 @@ Email: ${form.email}
 
 Thanks!`,
     );
-    const mailtoLink = `mailto:wormcrackerz@gmail.com?subject=${subject}&body=${body}`;
+    const mailtoLink = `mailto:adhikariakasushant@gmail.com?subject=${subject}&body=${body}`;
     window.open(mailtoLink);
     setSubmitted(true);
     timerRef.current = setTimeout(() => {
@@ -96,7 +96,7 @@ Thanks!`,
           </div>
           <h3>Opening your email app…</h3>
           <p>
-            If nothing opens, email your idea directly to wormcrackerz@gmail.com.
+            If nothing opens, email your idea directly to adhikariakasushant@gmail.com.
           </p>
         </div>
       ) : (
