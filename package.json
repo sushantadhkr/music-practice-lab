@@ -1,9 +1,44 @@
 {
   "name": "music-practice-lab",
+  "description": "A calm, modular, local-first music practice studio with a metronome, tuner, harmony labs, ear training, rhythm games, recorder, looper, and practice planner.",
   "homepage": "https://sushantadhkr.github.io/music-practice-lab",
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "license": "MIT",
+  "author": "Sushant Adhikari",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sushantadhkr/music-practice-lab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sushantadhkr/music-practice-lab/issues"
+  },
+  "keywords": [
+    "music",
+    "music-practice",
+    "music-theory",
+    "music-education",
+    "ear-training",
+    "sight-reading",
+    "rhythm-game",
+    "metronome",
+    "tuner",
+    "chord-progressions",
+    "scale-practice",
+    "fretboard",
+    "guitar",
+    "piano",
+    "web-audio-api",
+    "pwa",
+    "local-first",
+    "react",
+    "vite",
+    "tailwindcss"
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
