@@ -1,4 +1,12 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Play, RotateCcw, Volume2 } from "lucide-react";
+import { Button } from "../ui/Button";
+import Segmented from "../ui/Segmented";
+import Switch from "../ui/Switch";
+import { playMidiNote } from "../../lib/audio";
+import { pitchClass } from "../../lib/music";
+import { useHotkey } from "../../hooks/useHotkey";
+import { useWidgetActivity } from "../../hooks/useWidgetActivity";
 
 const COMBINED_NOTES = [
   "C",
@@ -35,99 +43,183 @@ const SEPARATE_NOTES = [
   "B",
 ];
 
-const NoteGenerator = ({
+const poolFor = (combined) => (combined ? COMBINED_NOTES : SEPARATE_NOTES);
+
+const noteToMidi = (note) => {
+  const first = String(note || "").split("/")[0];
+  return 60 + pitchClass(first);
+};
+
+export default function NoteGenerator({
   useCombined: useCombinedProp,
+  history: historyProp,
+  autoPlay: autoPlayProp,
+  hotkeyOwner = true,
   onUpdateWidgetProps,
-}) => {
-  const [useCombined, setUseCombined] = useState(useCombinedProp ?? true);
-  const [availableNotes, setAvailableNotes] = useState(
-    useCombined ? [...COMBINED_NOTES] : [...SEPARATE_NOTES],
+}) {
+  const [useCombined, setUseCombined] = useState(() =>
+    useCombinedProp === undefined ? true : Boolean(useCombinedProp),
   );
+  const [availableNotes, setAvailableNotes] = useState(() => [
+    ...poolFor(useCombinedProp === undefined ? true : Boolean(useCombinedProp)),
+  ]);
   const [currentNote, setCurrentNote] = useState(null);
   const [cycle, setCycle] = useState(0);
+  const [history, setHistory] = useState(() =>
+    Array.isArray(historyProp) ? historyProp.filter((n) => typeof n === "string").slice(0, 12) : [],
+  );
+  const [autoPlay, setAutoPlay] = useState(() => Boolean(autoPlayProp));
+  const [playingNote, setPlayingNote] = useState(null);
+  useWidgetActivity({ sound: Boolean(playingNote) });
+  const playTimerRef = useRef(null);
 
-  // Toggle combined/separate
-  const handleToggleNotes = () => {
-    const newNotes = useCombined ? [...SEPARATE_NOTES] : [...COMBINED_NOTES];
-    setUseCombined(!useCombined);
-    setAvailableNotes([...newNotes]);
+  const totalNotes = useCombined ? COMBINED_NOTES.length : SEPARATE_NOTES.length;
+
+  const playNote = useCallback((note) => {
+    if (!note) return;
+    playMidiNote(noteToMidi(note), "piano", { duration: 1.4 });
+    setPlayingNote(note);
+    if (playTimerRef.current) clearTimeout(playTimerRef.current);
+    playTimerRef.current = setTimeout(() => setPlayingNote(null), 420);
+  }, []);
+
+  const generateNote = useCallback(() => {
+    setAvailableNotes((prev) => {
+      let pool = prev;
+      if (pool.length === 0) {
+        pool = [...poolFor(useCombined)];
+        setCycle((count) => count + 1);
+      }
+      const randomIndex = Math.floor(Math.random() * pool.length);
+      const note = pool[randomIndex];
+      const remaining = pool.filter((item, index) => index !== randomIndex);
+      setCurrentNote(note);
+      setHistory((prevHistory) => [note, ...prevHistory].slice(0, 12));
+      if (autoPlay) playNote(note);
+      return remaining;
+    });
+  }, [autoPlay, playNote, useCombined]);
+
+  const handleToggleMode = (next) => {
+    setUseCombined(next === true || next === "combined");
+    setAvailableNotes([...poolFor(next === true || next === "combined")]);
     setCurrentNote(null);
     setCycle(0);
   };
 
-  const generateNote = () => {
-    if (availableNotes.length === 0) {
-      // Start new cycle
-      const newNotes = useCombined ? [...COMBINED_NOTES] : [...SEPARATE_NOTES];
-      setAvailableNotes(newNotes);
-      setCycle((prev) => prev + 1);
-      return;
-    }
-
-    const randomIndex = Math.floor(Math.random() * availableNotes.length);
-    const note = availableNotes[randomIndex];
-
-    const newAvailableNotes = availableNotes.filter((n) => n !== note);
-    setAvailableNotes(newAvailableNotes);
-    setCurrentNote(note);
+  const handleReset = () => {
+    setAvailableNotes([...poolFor(useCombined)]);
+    setCurrentNote(null);
+    setCycle(0);
   };
 
-  // keyboard shortcut: 'n' for next note
-  React.useEffect(() => {
-    const onKey = (e) => {
-      const tag = document.activeElement?.tagName?.toLowerCase();
-      const isEditable = document.activeElement?.isContentEditable;
-      if (tag === "input" || tag === "textarea" || isEditable) {
-        return;
-      }
-      if (e.key && e.key.toLowerCase() === "n") {
-        e.preventDefault();
-        generateNote();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [availableNotes, useCombined]);
+  useEffect(() => {
+    onUpdateWidgetProps?.({ useCombined, history, autoPlay });
+  }, [useCombined, history, autoPlay, onUpdateWidgetProps]);
 
-  // persist mode
-  React.useEffect(() => {
-    if (typeof onUpdateWidgetProps === "function") {
-      onUpdateWidgetProps({ useCombined });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [useCombined]);
+  useEffect(
+    () => () => {
+      if (playTimerRef.current) clearTimeout(playTimerRef.current);
+    },
+    [],
+  );
+
+  useHotkey("n", generateNote, { enabled: hotkeyOwner !== false, allowRepeat: true });
+
+  const remaining = availableNotes.length;
+  const progress = useMemo(
+    () => Math.round(((totalNotes - remaining) / totalNotes) * 100),
+    [remaining, totalNotes],
+  );
 
   return (
-    <div className="max-w-sm p-6 rounded-xl text-center shadow-lg font-sans bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100">
-      <h2 className="text-2xl font-semibold mb-4">Random Note Generator</h2>
+    <div className="w-body">
+      <div className="gen-hero">
+        <span className="gen-kicker">Your note</span>
+        <div className="gen-main">{currentNote || "–"}</div>
+        <span className="gen-sub">
+          {remaining === 0 ? "Round complete — next draw starts a fresh cycle" : `${remaining} notes left this round`}
+        </span>
+      </div>
 
-      <div className="text-4xl font-bold mb-2">{currentNote || "-"}</div>
-      <div className="text-sm opacity-70 mb-4">Cycle Completed: {cycle}</div>
+      <div className="note-progress" aria-hidden="true">
+        <div style={{ width: `${progress}%` }} />
+      </div>
 
-      <div className="flex justify-center gap-4 mb-4">
-        <button
-          className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition"
-          onClick={generateNote}
+      <div className="gen-actions">
+        <Button variant="primary" size="lg" grow onClick={generateNote} title="Next note (N)">
+          <Play size={17} />
+          {remaining === 0 ? "New cycle" : "Next note"}
+          <span className="mpl-kbd w-kbd">n</span>
+        </Button>
+        <Button
+          variant="soft"
+          size="lg"
+          iconOnly
+          onClick={() => currentNote && playNote(currentNote)}
+          disabled={!currentNote}
+          aria-label="Play current note"
+          title="Play current note"
         >
-          Next Note{" "}
-          <span className="hidden lg:inline text-xs bg-blue-500 px-2 py-1 rounded">
-            n
-          </span>
-        </button>
+          <Volume2 size={17} />
+        </Button>
+      </div>
 
+      <div className="w-between">
+        <Segmented
+          options={[
+            { value: "combined", label: "Combined ♯/♭" },
+            { value: "separate", label: "Separate ♯/♭" },
+          ]}
+          value={useCombined ? "combined" : "separate"}
+          onChange={handleToggleMode}
+          ariaLabel="Accidentals mode"
+          size="sm"
+        />
         <button
-          className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white transition"
-          onClick={handleToggleNotes}
+          type="button"
+          className="w-chip sm"
+          onClick={handleReset}
+          title="Reset round"
         >
-          {useCombined ? "Separate ♯/♭" : "Combine ♯/♭"}
+          <RotateCcw size={13} />
+          Reset
         </button>
       </div>
 
-      <div className="text-sm opacity-70 mt-2">
-        Notes remaining in this round: {availableNotes.length}
+      <Switch
+        label="Play reference tone automatically"
+        checked={autoPlay}
+        onChange={setAutoPlay}
+      />
+
+      <div className="w-panel field">
+        <div className="w-between" style={{ marginBottom: 7 }}>
+          <span className="w-panel-title" style={{ marginBottom: 0 }}>
+            Recent notes
+          </span>
+          <span className="w-badge">Cycles · {cycle}</span>
+        </div>
+        {history.length === 0 ? (
+          <div className="w-help">Drawn notes will appear here. Click one to hear it again.</div>
+        ) : (
+          <div className="note-history">
+            {history.map((note, index) => (
+              <button
+                key={`${note}-${index}`}
+                type="button"
+                className={`note-chip ${note === currentNote && index === 0 ? "current" : ""} ${
+                  playingNote === note ? "playing" : ""
+                }`}
+                onClick={() => playNote(note)}
+                title={`Play ${note}`}
+              >
+                {note}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
-};
-
-export default NoteGenerator;
+}
