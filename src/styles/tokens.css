@@ -1,0 +1,174 @@
+/* ==========================================================================
+   Sage Atelier — design tokens (light + dark)
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Canvas */
+  --bg: #e4ebe2;
+  --bg-glow: rgba(255, 255, 255, 0.6);
+  --dot: rgba(32, 56, 44, 0.16);
+  --grid-major: rgba(32, 56, 44, 0.05);
+
+  /* Surfaces */
+  --card: #fbfaf5;
+  --card-2: #f2f5ee;
+  --field: #e7eee4;
+  --field-2: #efeee7;
+  --field-hover: #dbe7db;
+  --glass: rgba(251, 250, 245, 0.86);
+  --glass-strong: rgba(251, 250, 245, 0.95);
+
+  /* Ink */
+  --ink: #20382c;
+  --ink-soft: #3d5245;
+  --muted: #6d8274;
+  --muted-2: #8b9b8f;
+  --line: rgba(32, 56, 44, 0.11);
+  --line-strong: rgba(32, 56, 44, 0.2);
+
+  /* Brand / actions */
+  --primary: #274638;
+  --primary-hover: #1e372c;
+  --on-primary: #f9f7ee;
+  --primary-soft: #dbe7db;
+  --clay: #d68f74;
+  --clay-hover: #c98064;
+  --on-clay: #fffaf6;
+  --butter: #f0d48a;
+  --peach: #f3c5ac;
+  --lavender: #d6cbea;
+  --teal: #9ccfc3;
+  --sage: #a9c3aa;
+
+  /* Status */
+  --success: #3f7d58;
+  --success-soft: #dbead8;
+  --danger: #b54a3c;
+  --danger-soft: #f6d9d2;
+  --warning: #a06b1f;
+  --warning-soft: #f7e7c3;
+  --focus: #3f7d58;
+
+  /* Pastel feature surfaces (stay luminous in both themes) */
+  --pastel-sage: #d6e7d8;
+  --pastel-sage-2: #bad8c0;
+  --pastel-butter: #f9e7ba;
+  --pastel-butter-2: #efd084;
+  --pastel-butter-ink: #5b4514;
+  --pastel-peach: #f9dcc9;
+  --pastel-peach-2: #efb999;
+  --pastel-peach-ink: #5c3524;
+  --pastel-lav: #e6def3;
+  --pastel-lav-2: #cfc0e8;
+  --pastel-lav-ink: #3f3258;
+  --pastel-teal: #d1eae4;
+  --pastel-teal-2: #a4d5ca;
+  --pastel-teal-ink: #1f4741;
+  --pastel-ink: #24352b;
+  --pastel-ink-soft: #5c6a5f;
+
+  /* Elevation */
+  --shadow-card: 0 22px 38px -24px rgba(32, 56, 44, 0.42), 0 3px 8px -4px rgba(32, 56, 44, 0.12);
+  --shadow-card-drag: 0 34px 48px -24px rgba(32, 56, 44, 0.55), 0 0 0 2px rgba(39, 70, 56, 0.1);
+  --shadow-pill: 0 6px 16px -10px rgba(32, 56, 44, 0.38);
+  --shadow-pop: 0 18px 42px -18px rgba(32, 56, 44, 0.42), 0 4px 12px -6px rgba(32, 56, 44, 0.18);
+  --shadow-fab: 0 10px 20px -8px rgba(156, 96, 66, 0.62);
+
+  /* Shape */
+  --radius-card: 24px;
+  --radius-panel: 18px;
+  --radius-field: 14px;
+  --radius-pill: 999px;
+
+  /* Type */
+  --font-sans: ui-rounded, "SF Pro Rounded", "Avenir Next", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --seg-on: #fbfaf5;
+  --seg-on-ink: #20382c;
+
+  /* Canvas chrome */
+  --topbar-pad: 14px;
+  --topbar-h: 72px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #101713;
+  --bg-glow: rgba(140, 190, 155, 0.09);
+  --dot: rgba(214, 232, 214, 0.12);
+  --grid-major: rgba(214, 232, 214, 0.035);
+
+  --card: #1a241f;
+  --card-2: #223028;
+  --field: #26342c;
+  --field-2: #2a3530;
+  --field-hover: #31443a;
+  --glass: rgba(24, 34, 29, 0.86);
+  --glass-strong: rgba(24, 34, 29, 0.95);
+
+  --ink: #e9f0e7;
+  --ink-soft: #c6d3c9;
+  --muted: #93a698;
+  --muted-2: #7a8c80;
+  --line: rgba(233, 240, 231, 0.1);
+  --line-strong: rgba(233, 240, 231, 0.2);
+
+  --primary: #c8dcbf;
+  --primary-hover: #dcebd4;
+  --on-primary: #152218;
+  --primary-soft: #2f4337;
+  --clay: #e09a7c;
+  --clay-hover: #ebac90;
+  --on-clay: #24140d;
+  --butter: #e8cd85;
+  --peach: #e9bda4;
+  --lavender: #c9bde0;
+  --teal: #8fc6ba;
+  --sage: #9dbda2;
+
+  --success: #96cfa6;
+  --success-soft: #25392c;
+  --danger: #f09385;
+  --danger-soft: #3a2420;
+  --warning: #efc978;
+  --warning-soft: #382f1d;
+  --focus: #c8dcbf;
+
+  --shadow-card: 0 24px 40px -24px rgba(0, 0, 0, 0.75), 0 3px 8px -4px rgba(0, 0, 0, 0.5);
+  --shadow-card-drag: 0 36px 52px -24px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(200, 220, 191, 0.14);
+  --shadow-pill: 0 8px 18px -10px rgba(0, 0, 0, 0.65);
+  --shadow-pop: 0 20px 46px -16px rgba(0, 0, 0, 0.72), 0 4px 12px -4px rgba(0, 0, 0, 0.45);
+  --shadow-fab: 0 10px 22px -8px rgba(0, 0, 0, 0.65);
+
+  --seg-on: #3a4f42;
+  --seg-on-ink: #f2f6ef;
+}
+
+/* Per-widget icon tile tints */
+:root {
+  --tint-metronome: #cfe3d2;
+  --tint-drone: #f6e2ae;
+  --tint-stopwatch: #f4cdb6;
+  --tint-timer: #f4cdb6;
+  --tint-tap: #f6e2ae;
+  --tint-note-gen: #f6d3c0;
+  --tint-scale-gen: #e1d8f0;
+  --tint-note: #e1d8f0;
+  --tint-progression: #f6d3c0;
+  --tint-interval: #f6e2ae;
+  --tint-tuner: #cfe3d2;
+  --tint-recording: #f4cdb6;
+  --tint-looper: #c9e6e0;
+  --tint-fifths: #c9e6e0;
+  --tint-chords: #e1d8f0;
+  --tint-scales: #cfe3d2;
+  --tint-beatkeeper: #f6e2ae;
+  --tint-melody-echo: #f6d3c0;
+  --tint-fretle: #e1d8f0;
+  --tint-rhythm: #d1eae4;
+  --tint-ink: #24352b;
+}
