@@ -39,9 +39,7 @@ const PianoKeyboard = ({
     const color = getIntervalColor(note.interval, colorMode, "scale");
     return (
       <span
-        className={`pointer-events-none flex items-center justify-center rounded-full font-bold leading-none text-white shadow-sm ${
-          isBlack ? "h-4 w-4 text-[8px]" : "h-5 w-5 text-[9px]"
-        }`}
+        className={`piano-label ${isBlack ? "small" : "big"}`}
         style={{ backgroundColor: color.hex }}
       >
         {label}
@@ -50,18 +48,19 @@ const PianoKeyboard = ({
   };
 
   return (
-    <div className="overflow-x-auto overflow-y-hidden rounded-lg border border-gray-200 bg-white p-2 dark:border-gray-700 dark:bg-gray-900">
-      <div className="flex min-w-full" role="group" aria-label="Piano keyboard">
+    <div className="piano-wrap">
+      <div className="piano-keys" role="group" aria-label="Piano keyboard">
         {whiteKeys.map((midi) => {
           const nextMidi = midi + 1;
           const hasBlack =
             nextMidi <= range.end && !isWhiteKey(nextMidi);
           const active = activeSet.has(midi) || pressedKey === midi;
+          const blackActive =
+            activeSet.has(nextMidi) || pressedKey === nextMidi;
           return (
             <div
               key={midi}
-              className="relative flex-1"
-              style={{ minWidth: 24, flexBasis: 0 }}
+              className="piano-key-wrap"
             >
               <button
                 type="button"
@@ -72,11 +71,7 @@ const PianoKeyboard = ({
                 }}
                 onPointerUp={handleUp}
                 onPointerLeave={handleUp}
-                className={`relative flex h-[132px] w-full select-none flex-col items-center justify-end rounded-b-md border border-gray-300 pb-2 transition-colors focus:outline-none ${
-                  active
-                    ? "bg-amber-100 ring-2 ring-inset ring-amber-400"
-                    : "bg-gray-50 hover:bg-gray-100"
-                }`}
+                className={`piano-white${active ? " active" : ""}`}
               >
                 {renderKeyLabel(midi, false)}
               </button>
@@ -91,11 +86,7 @@ const PianoKeyboard = ({
                   }}
                   onPointerUp={handleUp}
                   onPointerLeave={handleUp}
-                  className={`absolute right-0 top-0 z-20 flex h-[82px] w-4 -translate-x-1/2 select-none flex-col items-center justify-end rounded-b-md border border-gray-900 pb-1.5 shadow-md transition-colors focus:outline-none ${
-                    activeSet.has(nextMidi) || pressedKey === nextMidi
-                      ? "bg-amber-500 ring-2 ring-amber-300"
-                      : "bg-gray-900 hover:bg-gray-800"
-                  }`}
+                  className={`piano-black${blackActive ? " active" : ""}`}
                 >
                   {renderKeyLabel(nextMidi, true)}
                 </button>

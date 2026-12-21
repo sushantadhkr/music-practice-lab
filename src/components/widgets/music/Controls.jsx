@@ -1,27 +1,10 @@
 import React from "react";
+import { X } from "lucide-react";
+import { IconButton } from "../../ui/Button";
+import Switch from "../../ui/Switch";
 
 export const Toggle = ({ label, checked, onChange }) => (
-  <div className="flex items-center justify-between gap-3">
-    <span className="text-xs font-medium text-gray-700 dark:text-gray-200">
-      {label}
-    </span>
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-        checked ? "bg-blue-600" : "bg-gray-300 dark:bg-gray-600"
-      }`}
-    >
-      <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-          checked ? "translate-x-[18px]" : "translate-x-0.5"
-        }`}
-      />
-    </button>
-  </div>
+  <Switch label={label} checked={checked} onChange={onChange} />
 );
 
 export const RadioGroup = ({
@@ -31,36 +14,21 @@ export const RadioGroup = ({
   onChange,
   columns = 2,
 }) => (
-  <fieldset>
-    <legend className="mb-1.5 text-xs font-semibold text-gray-700 dark:text-gray-200">
-      {label}
-    </legend>
-    <div
-      className={`grid gap-1 ${
-        columns === 1 ? "grid-cols-1" : "grid-cols-2"
-      }`}
-    >
+  <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+    <legend className="music-radio-legend">{label}</legend>
+    <div className={`music-radio-grid${columns === 1 ? " one" : ""}`}>
       {options.map((option) => {
         const checked = option.value === value;
         return (
-          <label
+          <button
             key={option.value}
-            className={`flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 text-xs transition-colors ${
-              checked
-                ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
-                : "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
-            }`}
+            type="button"
+            className={`music-radio${checked ? " on" : ""}`}
+            aria-pressed={checked}
+            onClick={() => onChange(option.value)}
           >
-            <input
-              type="radio"
-              name={`${label}-${option.value}`}
-              value={option.value}
-              checked={checked}
-              onChange={() => onChange(option.value)}
-              className="accent-blue-600"
-            />
-            <span className="font-medium">{option.label}</span>
-          </label>
+            {option.label}
+          </button>
         );
       })}
     </div>
@@ -68,32 +36,16 @@ export const RadioGroup = ({
 );
 
 export const SettingsShell = ({ title = "Settings", onClose, children }) => (
-  <div className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
-    <div className="mb-2 flex items-center justify-between">
-      <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-        {title}
-      </span>
+  <div className="music-settings">
+    <div className="music-settings-head">
+      <span className="w-panel-title">{title}</span>
       {onClose && (
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close settings"
-          className="rounded p-0.5 text-gray-500 hover:bg-gray-200 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          >
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+        <IconButton xs variant="ghost" label="Close settings" onClick={onClose}>
+          <X size={14} />
+        </IconButton>
       )}
     </div>
-    <div className="space-y-3">{children}</div>
+    <div className="music-settings-body">{children}</div>
   </div>
 );
 
@@ -110,11 +62,7 @@ export const ToolbarGlyphButton = ({
     aria-label={title}
     onClick={onClick}
     disabled={disabled}
-    className={`flex h-9 w-full items-center justify-center rounded-md text-xs font-bold tracking-wide transition-colors ${
-      active
-        ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
-        : "text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
-    } disabled:cursor-not-allowed disabled:opacity-40`}
+    className={`music-glyph${active ? " on" : ""}`}
   >
     {glyph}
   </button>

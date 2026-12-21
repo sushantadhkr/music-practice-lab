@@ -41,7 +41,7 @@ const ChordDiagram = ({
   return (
     <svg
       viewBox={`0 0 ${VIEW_W} 218`}
-      className="w-full max-w-[240px] h-auto select-none"
+      className="chord-diagram"
       role="img"
       aria-label={`${chord.name} chord diagram`}
     >
@@ -53,12 +53,22 @@ const ChordDiagram = ({
           return (
             <g
               key={`open-${stringIndex}`}
-              className="stroke-gray-500 dark:stroke-gray-400"
+              stroke="var(--muted)"
               strokeWidth="2"
               strokeLinecap="round"
             >
-              <line x1={x - 4} y1={OPEN_ROW_Y - 4} x2={x + 4} y2={OPEN_ROW_Y + 4} />
-              <line x1={x + 4} y1={OPEN_ROW_Y - 4} x2={x - 4} y2={OPEN_ROW_Y + 4} />
+              <line
+                x1={x - 4}
+                y1={OPEN_ROW_Y - 4}
+                x2={x + 4}
+                y2={OPEN_ROW_Y + 4}
+              />
+              <line
+                x1={x + 4}
+                y1={OPEN_ROW_Y - 4}
+                x2={x - 4}
+                y2={OPEN_ROW_Y + 4}
+              />
             </g>
           );
         }
@@ -76,7 +86,7 @@ const ChordDiagram = ({
         return (
           <g
             key={`open-${stringIndex}`}
-            className={onPlayString ? "cursor-pointer" : undefined}
+            style={onPlayString ? { cursor: "pointer" } : undefined}
             onClick={() => onPlayString?.(chord.midis[stringIndex])}
           >
             {active && (
@@ -84,7 +94,8 @@ const ChordDiagram = ({
                 cx={x}
                 cy={OPEN_ROW_Y}
                 r={10.5}
-                className="fill-none stroke-amber-400"
+                fill="none"
+                stroke="var(--clay)"
                 strokeWidth="2.5"
               />
             )}
@@ -93,17 +104,20 @@ const ChordDiagram = ({
                 cx={x}
                 cy={OPEN_ROW_Y}
                 r={6}
-                className={`fill-none ${color.stroke}`}
+                fill="none"
+                stroke={color.hex}
                 strokeWidth="2"
               />
             ) : (
               <>
-                <circle cx={x} cy={OPEN_ROW_Y} r={9.5} className={color.fill} />
+                <circle cx={x} cy={OPEN_ROW_Y} r={9.5} fill={color.hex} />
                 <text
                   x={x}
                   y={OPEN_ROW_Y + 3}
                   textAnchor="middle"
-                  className="fill-white text-[8.5px] font-bold"
+                  fill="#fff"
+                  fontSize="8.5"
+                  fontWeight="700"
                 >
                   {label}
                 </text>
@@ -120,7 +134,7 @@ const ChordDiagram = ({
           y1={GRID_TOP}
           x2={gridX + gridW + 4}
           y2={GRID_TOP}
-          className="stroke-gray-800 dark:stroke-gray-200"
+          stroke="var(--ink)"
           strokeWidth="5"
           strokeLinecap="round"
         />
@@ -131,14 +145,16 @@ const ChordDiagram = ({
             y1={GRID_TOP}
             x2={gridX + gridW + 2}
             y2={GRID_TOP}
-            className="stroke-gray-500 dark:stroke-gray-400"
+            stroke="var(--muted)"
             strokeWidth="1.5"
           />
           <text
             x={gridX - 12}
             y={GRID_TOP + rowH / 2 + 3}
             textAnchor="middle"
-            className="fill-gray-500 dark:fill-gray-400 text-[10px] font-bold"
+            fill="var(--muted)"
+            fontSize="10"
+            fontWeight="700"
           >
             {chord.fretOffset}
           </text>
@@ -155,7 +171,7 @@ const ChordDiagram = ({
             y1={y}
             x2={gridX + gridW}
             y2={y}
-            className="stroke-gray-400 dark:stroke-gray-500"
+            stroke="var(--line-strong)"
             strokeWidth="1.2"
           />
         );
@@ -171,7 +187,7 @@ const ChordDiagram = ({
             y1={GRID_TOP}
             x2={x}
             y2={GRID_TOP + GRID_H}
-            className="stroke-gray-400 dark:stroke-gray-500"
+            stroke="var(--line-strong)"
             strokeWidth="1.2"
           />
         );
@@ -198,7 +214,7 @@ const ChordDiagram = ({
         return (
           <g
             key={`dot-${stringIndex}`}
-            className={onPlayString ? "cursor-pointer" : undefined}
+            style={onPlayString ? { cursor: "pointer" } : undefined}
             onClick={() => onPlayString?.(chord.midis[stringIndex])}
           >
             {active && (
@@ -206,17 +222,21 @@ const ChordDiagram = ({
                 cx={x}
                 cy={y}
                 r={dotRadius + 2.5}
-                className="fill-none stroke-amber-400"
+                fill="none"
+                stroke="var(--clay)"
                 strokeWidth="2.5"
               />
             )}
-            <circle cx={x} cy={y} r={dotRadius} className={color.fill} />
+            <circle cx={x} cy={y} r={dotRadius} fill={color.hex} />
             {!inBarre && (
               <text
                 x={x}
                 y={y + 3.2}
                 textAnchor="middle"
-                className="fill-white text-[10px] font-bold pointer-events-none"
+                fill="#fff"
+                fontSize="10"
+                fontWeight="700"
+                style={{ pointerEvents: "none" }}
               >
                 {label}
               </text>
@@ -235,20 +255,26 @@ const ChordDiagram = ({
           const height = Math.min(rowH * 0.62, 20);
           const y = yForFret(barre.fret);
           return (
-            <g key={`barre-${index}`} className="pointer-events-none">
+            <g
+              key={`barre-${index}`}
+              stroke="none"
+              style={{ pointerEvents: "none" }}
+            >
               <rect
                 x={x}
                 y={y - height / 2}
                 width={width}
                 height={height}
                 rx={height / 2}
-                className="fill-rose-500"
+                fill="var(--clay)"
               />
               <text
                 x={(startX + endX) / 2}
                 y={y + 3.2}
                 textAnchor="middle"
-                className="fill-white text-[10px] font-bold"
+                fill="#fff"
+                fontSize="10"
+                fontWeight="700"
               >
                 {barre.finger}
               </text>
@@ -261,7 +287,9 @@ const ChordDiagram = ({
         x={VIEW_W / 2}
         y={TITLE_Y}
         textAnchor="middle"
-        className="fill-gray-900 dark:fill-gray-100 text-[16px] font-semibold"
+        fill="var(--ink)"
+        fontSize="16"
+        fontWeight="700"
       >
         {chord.name}
       </text>

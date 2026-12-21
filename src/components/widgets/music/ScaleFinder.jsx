@@ -11,14 +11,15 @@ import {
   FlipHorizontal,
   Play,
   Settings,
+  Shuffle,
   Square,
 } from "lucide-react";
 import scalesData from "../../../data/scales.json";
 import {
   INSTRUMENTS,
   ROOTS,
-  SCALE_INSTRUMENT_KEYS,
   SCALE_COLOR_MODES,
+  SCALE_INSTRUMENT_KEYS,
   buildPianoNotes,
   buildScaleData,
   pitchClass,
@@ -29,7 +30,10 @@ import {
   startDrone,
   stopDrone,
 } from "../../../lib/audio";
+import { IconButton } from "../../ui/Button";
+import Select from "../../ui/Select";
 import Fretboard from "./Fretboard";
+import { useWidgetActivity } from "../../../hooks/useWidgetActivity";
 import PianoKeyboard from "./PianoKeyboard";
 import {
   RadioGroup,
@@ -92,17 +96,46 @@ const ScaleFinder = ({
   positionIndex: positionIndexProp,
   droneMode: droneModeProp,
   pianoOctaves: pianoOctavesProp,
+  onSharedChange,
+  onOpenRandom,
   onUpdateWidgetProps,
 }) => {
-  const [root, setRoot] = useState(ROOTS.includes(rootProp) ? rootProp : "C");
-  const [scaleName, setScaleName] = useState(
+  // Root, scale and instrument can be controlled by ScaleLab so both tabs stay
+  // on the same selection, while still working standalone if no handler is set.
+  const [localRoot, setLocalRoot] = useState(
+    ROOTS.includes(rootProp) ? rootProp : "C",
+  );
+  const [localScaleName, setLocalScaleName] = useState(
     SORTED_SCALES.some((scale) => scale.name === scaleNameProp)
       ? scaleNameProp
       : "Major",
   );
-  const [instrumentKey, setInstrumentKey] = useState(
+  const [localInstrumentKey, setLocalInstrumentKey] = useState(
     SCALE_INSTRUMENT_KEYS.includes(instrumentProp) ? instrumentProp : "guitar",
   );
+  const sharedControlled = typeof onSharedChange === "function";
+  const root =
+    sharedControlled && ROOTS.includes(rootProp) ? rootProp : localRoot;
+  const scaleName =
+    sharedControlled && SORTED_SCALES.some((scale) => scale.name === scaleNameProp)
+      ? scaleNameProp
+      : localScaleName;
+  const instrumentKey =
+    sharedControlled && SCALE_INSTRUMENT_KEYS.includes(instrumentProp)
+      ? instrumentProp
+      : localInstrumentKey;
+  const setRoot = (value) => {
+    if (sharedControlled) onSharedChange({ root: value });
+    else setLocalRoot(value);
+  };
+  const setScaleName = (value) => {
+    if (sharedControlled) onSharedChange({ scaleName: value });
+    else setLocalScaleName(value);
+  };
+  const setInstrumentKey = (value) => {
+    if (sharedControlled) onSharedChange({ instrument: value });
+    else setLocalInstrumentKey(value);
+  };
   const [labelType, setLabelType] = useState(
     LABEL_TYPES.includes(labelTypeProp) ? labelTypeProp : "intervals",
   );
@@ -126,6 +159,7 @@ const ScaleFinder = ({
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  useWidgetActivity({ running: isPlaying, sound: isPlaying });
   const [activeNotes, setActiveNotes] = useState(() => new Set());
 
   const scaleDef = useMemo(
@@ -187,6 +221,25 @@ const ScaleFinder = ({
     setActiveNotes(new Set());
   }, [clearTimers]);
 
+  const schedulePlaylist = (playlist) => {
+    clearTimers();
+    setIsPlaying(true);
+    playlist.forEach((note, index) => {
+      const timer = setTimeout(() => {
+        setActiveNotes(new Set([note.midiNote]));
+        playMidiNote(note.midiNote, instrumentKey);
+      }, index * NOTE_STEP_MS);
+      timersRef.current.push(timer);
+    });
+    const endTimer = setTimeout(() => {
+      setActiveNotes(new Set());
+      setIsPlaying(false);
+      stopDrone();
+      timersRef.current = [];
+    }, playlist.length * NOTE_STEP_MS);
+    timersRef.current.push(endTimer);
+  };
+
   const startPlayback = () => {
     if (isPlaying || !scaleDef || !displayNotes.length) return;
     if (effectivePosition >= 0 && positions[effectivePosition]) {
@@ -227,25 +280,6 @@ const ScaleFinder = ({
     if (!ctx) return;
     if (droneMode) startDrone(firstRoot.midiNote);
     schedulePlaylist(playlist);
-  };
-
-  const schedulePlaylist = (playlist) => {
-    clearTimers();
-    setIsPlaying(true);
-    playlist.forEach((note, index) => {
-      const timer = setTimeout(() => {
-        setActiveNotes(new Set([note.midiNote]));
-        playMidiNote(note.midiNote, instrumentKey);
-      }, index * NOTE_STEP_MS);
-      timersRef.current.push(timer);
-    });
-    const endTimer = setTimeout(() => {
-      setActiveNotes(new Set());
-      setIsPlaying(false);
-      stopDrone();
-      timersRef.current = [];
-    }, playlist.length * NOTE_STEP_MS);
-    timersRef.current.push(endTimer);
   };
 
   // Stop playback whenever the notes, root, instrument, position or drone change.
@@ -349,87 +383,94 @@ const ScaleFinder = ({
     : [];
 
   return (
-    <div className="relative flex flex-col gap-2.5 text-gray-900 dark:text-gray-100">
-      <h3 className="text-center text-sm font-semibold text-gray-800 dark:text-gray-100">
-        {instrument.label} Scales
-      </h3>
+    <div className="w-body" style={{ position: "relative" }}>
+      <div className="w-between" style={{ gap: 8 }}>
+        <h3 className="music-heading" style={{ marginBottom: 0 }}>
+          {instrument.label} Scales
+        </h3>
+        {typeof onOpenRandom === "function" ? (
+          <button
+            type="button"
+            className="w-chip sm"
+            onClick={onOpenRandom}
+            title="Roll a random scale"
+          >
+            <Shuffle size={12} />
+            Random
+          </button>
+        ) : null}
+      </div>
 
-      <div className="grid grid-cols-[86px_1fr] gap-2">
-        <select
-          aria-label="Root note"
-          value={root}
-          onChange={(event) => setRoot(event.target.value)}
-          className="w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm font-semibold text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
-        >
-          {ROOTS.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Scale"
-          value={scaleDef?.name ?? ""}
-          onChange={(event) => setScaleName(event.target.value)}
-          className="w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm font-semibold text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
-        >
-          {SORTED_SCALES.map((scale) => (
-            <option key={scale.name} value={scale.name}>
-              {scale.name}
-            </option>
-          ))}
-        </select>
+      <div
+        className="w-grid-2"
+        style={{ gridTemplateColumns: "92px minmax(0, 1fr)" }}
+      >
+        <div className="mpl-field">
+          <span className="mpl-label">Root</span>
+          <Select
+            value={root}
+            onChange={setRoot}
+            options={ROOTS}
+            ariaLabel="Root note"
+            size="sm"
+          />
+        </div>
+        <div className="mpl-field">
+          <span className="mpl-label">Scale</span>
+          <Select
+            value={scaleDef?.name ?? ""}
+            onChange={setScaleName}
+            options={SORTED_SCALES.map((scale) => scale.name)}
+            ariaLabel="Scale"
+            size="sm"
+          />
+        </div>
       </div>
 
       {!isPiano && scaleDef && (
-        <div className="flex items-center justify-between gap-2">
+        <div className="music-subbar">
           {positions.length > 0 ? (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
+            <div className="w-row" style={{ gap: 4 }}>
+              <IconButton
+                xs
+                variant="soft"
+                label="Previous position"
                 onClick={handlePositionPrev}
-                aria-label="Previous position"
-                className="rounded-full p-1 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
               >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="min-w-[106px] text-center text-xs font-bold text-gray-500 dark:text-gray-400">
-                {positionLabel}
-              </span>
-              <button
-                type="button"
+                <ChevronLeft size={16} />
+              </IconButton>
+              <span className="w-badge">{positionLabel}</span>
+              <IconButton
+                xs
+                variant="soft"
+                label="Next position"
                 onClick={handlePositionNext}
-                aria-label="Next position"
-                className="rounded-full p-1 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
               >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+                <ChevronRight size={16} />
+              </IconButton>
             </div>
           ) : (
             <span />
           )}
-          <button
-            type="button"
+          <IconButton
+            xs
+            variant="soft"
+            label={`Switch to ${orientation === "vertical" ? "horizontal" : "vertical"} fretboard`}
             onClick={toggleOrientation}
-            title={`Switch to ${orientation === "vertical" ? "horizontal" : "vertical"} fretboard`}
-            aria-label="Toggle fretboard orientation"
-            className="rounded-full p-1.5 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
           >
             <FlipHorizontal
-              className={`h-4 w-4 transition-transform ${
-                orientation === "horizontal" ? "rotate-90" : ""
-              }`}
+              size={16}
+              style={{
+                transform: orientation === "horizontal" ? "rotate(90deg)" : "none",
+                transition: "transform 0.15s ease",
+              }}
             />
-          </button>
+          </IconButton>
         </div>
       )}
 
       {!scaleDef ? (
-        <div className="flex min-h-[180px] items-center justify-center">
-          <h3 className="text-base font-semibold text-gray-600 dark:text-gray-300">
-            No Scales found
-          </h3>
-        </div>
+        <div className="music-empty">No scales found</div>
       ) : isPiano ? (
         <PianoKeyboard
           notes={pianoNotes}
@@ -452,8 +493,8 @@ const ScaleFinder = ({
         />
       )}
 
-      <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-1.5 py-1 dark:border-gray-700 dark:bg-gray-900/50">
-        <div className="flex-1">
+      <div className="music-toolbar">
+        <div style={{ flex: 1, minWidth: 0 }}>
           <ToolbarGlyphButton
             title={`Labels: ${labelType}`}
             glyph={LABEL_GLYPHS[labelType]}
@@ -461,43 +502,45 @@ const ScaleFinder = ({
             disabled={!scaleDef}
           />
         </div>
-        <div className="flex flex-1 items-center justify-center">
-          <button
-            type="button"
+        <div className="w-toolbar-center">
+          <IconButton
+            variant={isPlaying ? "clay" : "primary"}
+            label={isPlaying ? "Stop scale" : "Play scale"}
             onClick={isPlaying ? stopPlayback : startPlayback}
             disabled={!scaleDef}
-            title={isPlaying ? "Stop scale" : "Play scale"}
-            aria-label={isPlaying ? "Stop scale" : "Play scale"}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-200 dark:hover:bg-gray-800"
           >
             {isPlaying ? (
-              <Square className="h-5 w-5 fill-current" />
+              <Square size={18} fill="currentColor" />
             ) : (
-              <Play className="h-5 w-5 fill-current" />
+              <Play size={18} fill="currentColor" />
             )}
-          </button>
+          </IconButton>
         </div>
-        <div className="flex flex-1 justify-end">
-          <button
-            type="button"
-            onClick={() => setSettingsOpen((open) => !open)}
-            title="Scale settings"
-            aria-label="Scale settings"
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            justifyContent: "flex-end",
+          }}
+        >
+          <IconButton
+            variant={settingsOpen ? "primary" : "soft"}
+            label="Scale settings"
             aria-expanded={settingsOpen}
-            className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-              settingsOpen
-                ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
-                : "text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
-            }`}
+            onClick={() => setSettingsOpen((open) => !open)}
           >
-            <Settings className="h-5 w-5" />
-          </button>
+            <Settings size={18} />
+          </IconButton>
         </div>
       </div>
 
       {settingsOpen && (
-        <div className="absolute bottom-[54px] right-0 z-40 max-h-[340px] w-[230px] overflow-y-auto rounded-lg shadow-xl">
-          <SettingsShell onClose={() => setSettingsOpen(false)}>
+        <div className="music-settings-pop">
+          <SettingsShell
+            title="Scale settings"
+            onClose={() => setSettingsOpen(false)}
+          >
             <Toggle
               label="Left Handed"
               checked={leftHanded}
@@ -508,7 +551,7 @@ const ScaleFinder = ({
               checked={droneMode}
               onChange={setDroneMode}
             />
-            <div className="border-t border-gray-200 dark:border-gray-700" />
+            <div className="w-divider" />
             <RadioGroup
               label="Instrument"
               value={instrumentKey}
@@ -517,7 +560,7 @@ const ScaleFinder = ({
             />
             {isPiano && (
               <>
-                <div className="border-t border-gray-200 dark:border-gray-700" />
+                <div className="w-divider" />
                 <RadioGroup
                   label="Octaves"
                   value={pianoOctaves}
@@ -527,7 +570,7 @@ const ScaleFinder = ({
                 />
               </>
             )}
-            <div className="border-t border-gray-200 dark:border-gray-700" />
+            <div className="w-divider" />
             <RadioGroup
               label="Colors"
               value={colorMode}
@@ -539,41 +582,30 @@ const ScaleFinder = ({
       )}
 
       {scaleDef && (
-        <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-left dark:border-gray-700 dark:bg-gray-900/40">
-          <h3 className="mb-1 text-sm font-semibold text-gray-900 dark:text-gray-100">
-            {scaleDef.name} scale
-          </h3>
+        <div className="music-description">
+          <h4>{scaleDef.name} scale</h4>
           {description && (
             <>
-              <p className="text-[11px] leading-relaxed text-gray-700 dark:text-gray-300">
+              <p>
                 {description.intervalsIntroduction}
                 <br />
-                <strong>{description.intervals}</strong>
+                <strong style={{ color: "var(--ink-soft)" }}>
+                  {description.intervals}
+                </strong>
               </p>
               {descriptionSentences.map((sentence, index) => (
-                <p
-                  key={index}
-                  className="mt-1 text-[11px] leading-relaxed text-gray-700 dark:text-gray-300"
-                >
-                  {sentence}
-                </p>
+                <p key={index}>{sentence}</p>
               ))}
             </>
           )}
-          <div className="mt-2 border-t border-gray-200 pt-2 dark:border-gray-700">
-            <h4 className="mb-1 text-xs font-semibold text-gray-800 dark:text-gray-200">
-              Intervals Legend
-            </h4>
-            <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] leading-relaxed text-gray-600 dark:text-gray-400">
-              {LEGEND.map(([short, label]) => (
-                <div key={short}>
-                  <strong className="text-gray-800 dark:text-gray-200">
-                    {short}
-                  </strong>{" "}
-                  = {label}
-                </div>
-              ))}
-            </div>
+          <div className="w-divider" />
+          <h4 style={{ fontSize: 11.5 }}>Intervals Legend</h4>
+          <div className="music-legend">
+            {LEGEND.map(([short, label]) => (
+              <div key={short}>
+                <strong>{short}</strong> = {label}
+              </div>
+            ))}
           </div>
         </div>
       )}
