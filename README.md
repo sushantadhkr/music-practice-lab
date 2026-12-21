@@ -1,5 +1,5 @@
 <div align="center">
-	<a href="https://github.com/wormcracker/music-practice-lab">
+	<a href="https://github.com/sushantadhkr/music-practice-lab">
 		<img src="./public/music-practice-lab.svg" width="256" style="border-radius:28px" alt="music-practice-lab">
 	</a>
 	<h3 align="center">Music Practice Lab</h3>
@@ -7,7 +7,7 @@
 
 **Music Practice Lab** is a modular, modern web app for musicians to supercharge their practice sessions. It provides a customizable workspace with interactive widgets—metronome, tuner, drone, timer, looper, and more—all in a beautiful, responsive interface.
 
-[Live Demo](https://wormcracker.github.io/music-practice-lab)
+[Live Demo](https://sushantadhkr.github.io/music-practice-lab)
 
 ---
 
@@ -26,6 +26,7 @@
 - **Circle of Fifths**: Interactive visualization of key relationships and progressions.
 - **Notes**: Take and save practice notes.
 - **Dark Mode**: Beautiful light and dark themes.
+- **Installable PWA**: Add it to your home screen or desktop and keep practicing offline.
 - **Keyboard Shortcuts**: Power-user workflow for fast navigation and control.
 
 ---
@@ -115,7 +116,7 @@ Special thanks to the open-source music and audio developer community for inspir
 
 ## Contact
 
-Questions or suggestions? [Open an issue](https://github.com/wormcracker/music-practice-lab/issues) or reach out via GitHub.
+Questions or suggestions? [Open an issue](https://github.com/sushantadhkr/music-practice-lab/issues) or reach out via GitHub.
 
 ---
 

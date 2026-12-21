@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sushantadhkr.github.io/music-practice-lab/sitemap.xml

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#20382c" opacity="0.14" />
+    </pattern>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.65" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <clipPath id="mark-clip">
+      <rect x="1.5" y="1.5" width="37" height="37" rx="12.5" />
+    </clipPath>
+  </defs>
+  <rect width="1200" height="630" fill="#e4ebe2" />
+  <rect width="1200" height="630" fill="url(#dots)" />
+  <rect width="1200" height="630" fill="url(#glow)" />
+
+  <!-- Brand mark -->
+  <g transform="translate(86 84) scale(2.1)">
+    <rect x="1.5" y="1.5" width="37" height="37" rx="12.5" fill="#274638"/>
+    <rect x="4.75" y="4.75" width="30.5" height="30.5" rx="9.75" fill="none" stroke="#f9f7ee" stroke-opacity=".16" stroke-width="1"/>
+    <path d="M10.5 27.2V18.4c0-3.15 2.05-5.3 4.85-5.3 2.35 0 3.95 1.5 4.35 3.75.45-2.25 2.05-3.75 4.4-3.75 2.8 0 4.8 2.15 4.8 5.3v8.8" fill="none" stroke="#f9f7ee" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="30.6" cy="10.4" r="2.55" fill="#d68f74"/>
+    <path d="M30.6 12.95v4.1" fill="none" stroke="#d68f74" stroke-width="1.7" stroke-linecap="round" opacity=".75"/>
+  </g>
+
+  <rect x="206" y="96" width="190" height="44" rx="22" fill="#274638" />
+  <text x="301" y="125" text-anchor="middle" font-family="Avenir Next, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#f9f7ee" letter-spacing="1.2">FREE · NO ACCOUNT</text>
+
+  <text x="86" y="268" font-family="Avenir Next, Segoe UI, sans-serif" font-size="78" font-weight="800" fill="#20382c" letter-spacing="-3.5">Music Practice Lab</text>
+  <text x="86" y="332" font-family="Avenir Next, Segoe UI, sans-serif" font-size="29" font-weight="600" fill="#3d5245">A calm, modular studio for practice, theory, ear training &amp; play.</text>
+
+  <g font-family="Avenir Next, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#20382c">
+    <rect x="86" y="384" width="176" height="56" rx="21" fill="#fbfaf5" />
+    <text x="174" y="419" text-anchor="middle">Metronome</text>
+    <rect x="276" y="384" width="224" height="56" rx="21" fill="#fbfaf5" />
+    <text x="388" y="419" text-anchor="middle">Chord &amp; Scale Labs</text>
+    <rect x="514" y="384" width="176" height="56" rx="21" fill="#fbfaf5" />
+    <text x="602" y="419" text-anchor="middle">Ear Trainer</text>
+    <rect x="704" y="384" width="200" height="56" rx="21" fill="#fbfaf5" />
+    <text x="804" y="419" text-anchor="middle">Drum Machine</text>
+    <rect x="918" y="384" width="196" height="56" rx="21" fill="#fbfaf5" />
+    <text x="1016" y="419" text-anchor="middle">Original Games</text>
+  </g>
+
+  <rect x="86" y="490" width="1028" height="88" rx="28" fill="#274638" />
+  <text x="126" y="543" font-family="Avenir Next, Segoe UI, sans-serif" font-size="24" font-weight="700" fill="#f9f7ee">Local-first · Private · Free</text>
+  <text x="1074" y="543" text-anchor="end" font-family="SF Mono, Menlo, monospace" font-size="17" fill="#d6e7d8">sushantadhkr.github.io/music-practice-lab</text>
+</svg>
